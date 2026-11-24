@@ -44,9 +44,9 @@ The maintainer has applied the patch to their tree.
 
 The commit is in mainline.
 
-- Who acts: Linus, in a merge window.
+- Who acts: nobody; the commit reaches mainline from the maintainer's tree.
 - Your turn: never.
-- patchtrail shows: the commit and the tree it is in.
+- patchtrail shows: the commit, and the mainline tag it is in.
 
 ## Released
 
@@ -74,7 +74,8 @@ branch patchtrail asks:
 The state of each branch is one of: not affected, applies, applies after queued patches,
 conflict, backport sent, queued, released, FAILED mail, won't backport.
 
-- Who acts: the stable maintainers; you when a branch conflicts or a FAILED mail arrives.
+- Who acts: the stable maintainers queue and release the fix. A FAILED mail is a mail from the
+  stable list saying the patch failed to apply to a stable branch; you answer it with a backport.
 - Your turn: send the backport by hand. `ptl backport NAME SERIES` makes a worktree, applies the
   queued patches that touch the same files and cherry-picks the fix with `-x`; you resolve the
   conflicts and send it. To give a branch up, `ptl skip NAME SERIES`.

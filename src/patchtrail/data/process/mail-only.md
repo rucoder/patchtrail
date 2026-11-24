@@ -18,8 +18,7 @@ You post the patch to the list, and each new revision after it.
 Someone has given a `Reviewed-by`, `Acked-by` or `Tested-by` tag.
 
 - Who acts: the reviewers; the maintainer next.
-- Your turn: when a reviewer asks for a change, send a new revision. Carry the tags you got
-  into it.
+- Your turn: when a reviewer asks for a change, send a new revision.
 - patchtrail shows: the tags received (`ptl trailers NAME`).
 
 ## Accepted

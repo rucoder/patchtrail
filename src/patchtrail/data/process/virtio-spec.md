@@ -68,8 +68,8 @@ member cannot.
 - Who acts: the TC.
 - Your turn: never; wait.
 - patchtrail shows: the ballot with its opening and closing dates, when the ballot page gives
-  them. The ballot result is not public, so patchtrail never says how it went. The issue closing
-  with a release label is what tells you the change was taken.
+  them. The ballot result is not public, so patchtrail never says how it went.
+  The release label means nothing about the vote: it is added when the ballot is created.
 
 ## Merged
 
@@ -79,8 +79,10 @@ editor. The issue can close days before the commit reaches GitHub.
 
 - Who acts: the editor.
 - Your turn: never; wait. If a closed issue has no commit for a long time, ask the editor.
-- patchtrail shows: the issue as closed with its release label, and the stage Merged once the
-  closed issue carries that label.
+- patchtrail shows: the stage Merged when the editor has closed the issue and it carries the
+  release label. The label alone means nothing, because it is added when the ballot is created.
+  An issue can also close without a ballot, for example as a duplicate; that is not Merged.
+  The ballot result itself is never public.
 
 ## Applied
 
@@ -103,4 +105,6 @@ targets contains the commit.
 
 - Who acts: the editor, by tagging.
 - Your turn: never.
-- patchtrail shows: the first tag that contains the commit, and its maturity.
+- patchtrail shows: the oldest tag that contains the commit and whose maturity is `cs` or later.
+  A `wd`, `csd` or `csprd` tag that already contains the commit is shown only as a note ("in
+  draft ...") and the stage stays Applied.
