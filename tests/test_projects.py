@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import pytest
 
-from patchtrail.projects import STAGES, detect_project, get_project
+from patchtrail.projects import STAGES, detect_project, get_project, registered
 
 
 @pytest.mark.parametrize("lists,subject,want", [
@@ -13,6 +13,12 @@ from patchtrail.projects import STAGES, detect_project, get_project
     (("io-uring@vger.kernel.org", "linux-kernel@vger.kernel.org"), "[PATCH] io_uring/io-wq: x", "kernel"),
     (("netdev@vger.kernel.org", "linux-arm-kernel@lists.infradead.org"), "[PATCH] net: x", "kernel"),
     (("someone@example.org",), "[PATCH] x", "unknown"),
+    (("virtio-comment@lists.linux.dev",), "[PATCH] x", "virtio-spec"),
+    (("virtio-dev@lists.linux.dev",), "[PATCH] x", "virtio-spec"),
+    (("virtualization@lists.linux.dev", "virtio-dev@lists.linux.dev"), "[PATCH] x", "kernel"),
+    (("virtio-comment@lists.linux.dev", "virtualization@lists.linux.dev"), "[PATCH] x",
+     "virtio-spec"),
+    (("linux-cxl@lists.linux.dev",), "[PATCH] x", "kernel"),
 ])
 def test_detect(lists, subject, want):
     assert detect_project(lists, subject) == want
@@ -49,3 +55,12 @@ def test_pick_stage_hook():
     assert stage_of(p, s, [], [], False) == "b"
     p = Project("x", ("a", "b"), None, pick_stage=lambda i: "zzz")
     assert stage_of(p, s, [], [], False) == "a"
+
+
+def test_spec_project():
+    p = get_project("virtio-spec")
+    assert p.stages == ("submitted", "reviewed", "vote_requested", "ballot", "merged", "applied",
+                        "released")
+    assert [p.title(s) for s in p.stages] == ["Submitted", "Reviewed", "Vote requested", "Ballot",
+                                              "Merged", "Applied", "Released"]
+    assert "virtio-spec" in registered()
