@@ -30,8 +30,8 @@ function Blk({ b }: { b: Block }) {
     case "para": return <p><Inl list={b.inl} /></p>;
     case "code": return <pre className="mb">{b.text}</pre>;
     case "list": {
-      const L = b.ordered ? "ol" : "ul";
-      return <L>{b.items.map((it, i) => <li key={i}><Inl list={it} /></li>)}</L>;
+      const items = b.items.map((it, i) => <li key={i}><Inl list={it} /></li>);
+      return b.ordered ? <ol start={b.start}>{items}</ol> : <ul>{items}</ul>;
     }
   }
 }

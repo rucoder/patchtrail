@@ -44,4 +44,10 @@ describe("parseMarkdown", () => {
     const b = parseMarkdown("<script>alert(1)</script>");
     expect(b).toEqual([{ kind: "para", inl: [{ t: "text", text: "<script>alert(1)</script>" }] }]);
   });
+  it("keeps the numbering of an ordered list cut by a code block", () => {
+    const b = parseMarkdown("1. a\n\n   ```\n   x\n   ```\n\n2. b");
+    expect(b.map((x) => x.kind)).toEqual(["list", "code", "list"]);
+    expect(b[0]).toMatchObject({ ordered: true, start: 1 });
+    expect(b[2]).toMatchObject({ ordered: true, start: 2 });
+  });
 });

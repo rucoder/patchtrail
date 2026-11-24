@@ -29,4 +29,11 @@ describe("Markdown", () => {
     expect(container.querySelectorAll("li")).toHaveLength(2);
     expect(container.querySelector("pre")?.textContent).toBe("x");
   });
+  it("continues the numbering after a code block inside a step", () => {
+    const { container } = render(<Markdown text={"1. a\n\n   ```\n   x\n   ```\n\n2. b"} />);
+    const ols = container.querySelectorAll("ol");
+    expect(ols).toHaveLength(2);
+    expect(ols[1].getAttribute("start")).toBe("2");
+    expect(ols[1].textContent).toBe("b");
+  });
 });

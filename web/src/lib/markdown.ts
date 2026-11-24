@@ -12,7 +12,7 @@ export type Inline =
 export type Block =
   | { kind: "heading"; level: 1 | 2 | 3; text: string }
   | { kind: "para"; inl: Inline[] }
-  | { kind: "list"; ordered: boolean; items: Inline[][] }
+  | { kind: "list"; ordered: boolean; start: number; items: Inline[][] }
   | { kind: "code"; text: string };
 
 const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*|\[([^\]]+)\]\(([^)\s]*(?:\([^)\s]*\)[^)\s]*)*)\)/g;
@@ -47,13 +47,13 @@ export function parseMarkdown(src: string): Block[] {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
   const blocks: Block[] = [];
   let para: string[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
+  let list: { ordered: boolean; start: number; items: string[] } | null = null;
   const flushPara = () => {
     if (para.length) blocks.push({ kind: "para", inl: parseInline(para.join(" ")) });
     para = [];
   };
   const flushList = () => {
-    if (list) blocks.push({ kind: "list", ordered: list.ordered, items: list.items.map(parseInline) });
+    if (list) blocks.push({ kind: "list", ordered: list.ordered, start: list.start, items: list.items.map(parseInline) });
     list = null;
   };
   for (let i = 0; i < lines.length; i++) {
@@ -85,7 +85,8 @@ export function parseMarkdown(src: string): Block[] {
       flushPara();
       const ordered = it[2] !== undefined;
       if (list && list.ordered !== ordered) flushList();
-      list ??= { ordered, items: [] };
+      // a list cut by a code block resumes at the number its first item carries
+      list ??= { ordered, start: ordered ? Number(it[2]) : 1, items: [] };
       list.items.push(it[3]);
       continue;
     }
