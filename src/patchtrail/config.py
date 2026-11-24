@@ -48,6 +48,8 @@ class Config:
     # Host names the API answers to besides IP addresses, localhost and this machine's
     # own names: the Host check that stops DNS rebinding (server.py).
     hosts: list[str] = field(default_factory=list)
+    # Optional GitHub token: only ever sent as an Authorization header (sources/github.py).
+    github_token: str | None = None
     kernel: KernelUrls = field(default_factory=KernelUrls)
     projects: dict[str, dict] = field(default_factory=dict)
 
@@ -67,6 +69,8 @@ def load_config(p: Paths) -> Config:
         idle_days=data.get("idle_days", Config.idle_days),
         seed=data.get("seed"),
         hosts=[str(h) for h in data.get("hosts", [])],
+        github_token=(data.get("github_token")
+                      if isinstance(data.get("github_token"), str) else None),
         kernel=kernel,
         projects=dict(data.get("projects", {})),
     )

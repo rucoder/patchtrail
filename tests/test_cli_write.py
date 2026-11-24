@@ -270,7 +270,7 @@ def test_migration_to_v2_is_atomic(tmp_path, monkeypatch):
 
 
 def test_schema_v3_has_the_indexes(conn):
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION == 3
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION == 4
     assert conn.execute("SELECT 1 FROM sqlite_master WHERE name='mails_in_reply_to'").fetchone()
     assert conn.execute("SELECT 1 FROM sqlite_master WHERE name='run_log_run'").fetchone()
 
@@ -293,7 +293,7 @@ def test_plan1_database_migrates_to_v3(tmp_path, monkeypatch):     # plan 2 fina
     old.close()
     monkeypatch.setattr(db, "MIGRATIONS", None)
     new = db.connect(path)
-    assert new.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert new.execute("PRAGMA user_version").fetchone()[0] == 4
     assert tuple(new.execute("SELECT id, status, full FROM runs").fetchone()) == (rid, "ok", 1)
     assert new.execute("SELECT line FROM run_log").fetchone()[0] == "phase: discover"
     assert new.execute("SELECT 1 FROM sqlite_master WHERE name='run_log_run'").fetchone()

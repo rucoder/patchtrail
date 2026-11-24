@@ -55,3 +55,13 @@ def test_hosts_from_file():                                      # plan 2 final 
     assert load_config(p).hosts == []
     p.config.write_text('hosts = ["ptl.example.org"]\n')
     assert load_config(p).hosts == ["ptl.example.org"]
+
+
+def test_github_token(tmp_path):
+    p = paths()
+    assert load_config(p).github_token is None
+    p.config.parent.mkdir(parents=True, exist_ok=True)
+    p.config.write_text('github_token = "abc"\n')
+    assert load_config(p).github_token == "abc"
+    p.config.write_text("github_token = 5\n")
+    assert load_config(p).github_token is None

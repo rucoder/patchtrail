@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: Apache-2.0
+import json
+import urllib.error
+
+import pytest
+from ghfix import FakeUrlopen
+
+from patchtrail import __version__
+from patchtrail.sources.github import GitHub, GitHubError, GitHubLimited
+
+BASE = "https://api.github.com"
+ISSUE = "/repos/o/r/issues/1"
+URL = BASE + ISSUE
+
+
+def body(obj):
+    return json.dumps(obj).encode()
+
+
+def gh(tmp_path, routes, **kw):
+    f = FakeUrlopen(routes)
+    return GitHub(tmp_path / "c.db", urlopen=f, **kw), f
+
+
+def keep_title(b):
+    return {"title": b["title"]}
+
+
+def test_first_get_stores_etag_and_kept_data(tmp_path):
+    g, f = gh(tmp_path, {URL: [(200, {"ETag": '"e1"'}, body({"title": "t", "x": 1}))]})
+    assert g.get(ISSUE, keep_title) == {"title": "t"}
+    assert g.requests == 1 and "if-none-match" not in f.headers[0]
+    from patchtrail import db
+    row = db.connect(tmp_path / "c.db").execute("SELECT etag, data FROM http_cache").fetchone()
+    assert row["etag"] == '"e1"' and json.loads(row["data"]) == {"title": "t"}
+
+
+def test_304_returns_cached(tmp_path):
+    g, f = gh(tmp_path, {URL: [(200, {"ETag": '"e1"'}, body({"title": "t"})),
+                               (304, {}, b"")]})
+    first = g.get(ISSUE, keep_title)
+    assert g.get(ISSUE, keep_title) == first
+    assert f.headers[1]["if-none-match"] == '"e1"'
+
+
+def test_cache_survives_new_instance(tmp_path):
+    g, _ = gh(tmp_path, {URL: [(200, {"ETag": '"e1"'}, body({"title": "t"}))]})
+    g.get(ISSUE, keep_title)
+    g2, f2 = gh(tmp_path, {URL: [(304, {}, b"")]})
+    assert g2.get(ISSUE, keep_title) == {"title": "t"}
+    assert f2.headers[0]["if-none-match"] == '"e1"'
+
+
+def test_token_header_and_never_in_errors(tmp_path):
+    g, f = gh(tmp_path, {URL: [(500, {}, b"boom")]}, token="t0ken-xyz")
+    with pytest.raises(GitHubError) as e:
+        g.get(ISSUE, keep_title)
+    assert f.headers[0]["authorization"] == "Bearer t0ken-xyz"
+    assert "t0ken-xyz" not in str(e.value) and "500" in str(e.value)
+    assert ISSUE in str(e.value)
+
+
+def test_no_token_no_authorization(tmp_path):
+    g, f = gh(tmp_path, {URL: [(200, {}, body({"title": "t"}))]})
+    g.get(ISSUE, keep_title)
+    assert "authorization" not in f.headers[0]
+    assert f.headers[0]["accept"] == "application/vnd.github+json"
+    assert f.headers[0]["x-github-api-version"] == "2022-11-28"
+
+
+def test_user_agent_generic(tmp_path):
+    g, f = gh(tmp_path, {URL: [(200, {}, body({"title": "t"}))]})
+    g.get(ISSUE, keep_title)
+    assert f.headers[0]["user-agent"] == f"patchtrail/{__version__}"
+
+
+def test_rate_limited_then_refuses(tmp_path):
+    h = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "2000000000"}
+    g, f = gh(tmp_path, {URL: [(403, h, b"{}")]}, now=lambda: 1000)
+    with pytest.raises(GitHubLimited) as e:
+        g.get(ISSUE, keep_title)
+    assert e.value.reset_at == 2000000000
+    n = g.requests
+    with pytest.raises(GitHubLimited):
+        g.get(ISSUE, keep_title)
+    assert g.requests == n
+
+
+def test_rate_limit_message_without_headers(tmp_path):
+    g, _ = gh(tmp_path, {URL: [(403, {}, b'{"message": "API rate limit exceeded"}')]},
+              now=lambda: 1000)
+    with pytest.raises(GitHubLimited) as e:
+        g.get(ISSUE, keep_title)
+    assert e.value.reset_at == 1000 + 3600
+
+
+def test_remaining_zero_on_200_blocks_next(tmp_path):
+    h = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "2000000000"}
+    g, _ = gh(tmp_path, {URL: [(200, h, body({"title": "t"}))]}, now=lambda: 1000)
+    assert g.get(ISSUE, keep_title) == {"title": "t"}
+    assert g.limited_until == {"core": 2000000000}
+    with pytest.raises(GitHubLimited):
+        g.get(ISSUE, keep_title)
+    assert g.requests == 1
+
+
+def test_search_limit_does_not_block_core(tmp_path):
+    h = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "2000000000"}
+    g, _ = gh(tmp_path, {BASE + "/search/issues?q=x": [(403, h, b"{}")],
+                          URL: [(200, {}, body({"title": "t"}))]}, now=lambda: 1000)
+    with pytest.raises(GitHubLimited):
+        g.get("/search/issues?q=x", lambda b: b)
+    assert g.limited_until == {"search": 2000000000}
+    assert g.get(ISSUE, keep_title) == {"title": "t"}
+
+
+def test_paginates_link_next(tmp_path):
+    c = "/repos/o/r/issues/1/comments"
+    u1 = BASE + c + "?per_page=100"
+    u2, u3 = u1 + "&page=2", u1 + "&page=3"
+    link = lambda n: {"ETag": '"p1"', "Link": f'<{n}>; rel="next", <{u3}>; rel="last"'}  # noqa: E731
+    pages = {u1: [(200, link(u2), body([{"i": i} for i in range(100)])), (304, {}, b"")],
+             u2: [(200, {"Link": f'<{u3}>; rel="next"'}, body([{"i": i} for i in range(100)]))],
+             u3: [(200, {}, body([{"i": i} for i in range(5)]))]}
+    g, f = gh(tmp_path, pages)
+    assert len(g.get(c, lambda b: b, paginate=True)) == 205 and g.requests == 3
+    assert len(g.get(c, lambda b: b, paginate=True)) == 205 and g.requests == 4
+    assert f.headers[3]["if-none-match"] == '"p1"' and f.headers[1].get("if-none-match") is None
+
+
+def test_pagination_ignores_other_hosts(tmp_path):
+    c = "/repos/o/r/issues/1/comments"
+    u1 = BASE + c + "?per_page=100"
+    g, f = gh(tmp_path, {u1: [(200, {"Link": '<https://evil.example/x>; rel="next"'},
+                               body([1, 2]))]})
+    assert g.get(c, lambda b: b, paginate=True) == [1, 2] and f.urls == [u1]
+
+
+def test_network_error_is_github_error(tmp_path):
+    def boom(req, timeout=None):
+        raise urllib.error.URLError("no route to t0ken-xyz")
+
+    g = GitHub(tmp_path / "c.db", token="t0ken-xyz", urlopen=boom)
+    with pytest.raises(GitHubError) as e:
+        g.get(ISSUE, keep_title)
+    assert "t0ken-xyz" not in str(e.value)
+
+
+def test_bad_json_is_github_error(tmp_path):
+    g, _ = gh(tmp_path, {URL: [(200, {}, b"not json")]})
+    with pytest.raises(GitHubError):
+        g.get(ISSUE, keep_title)
+
+
+def test_default_urlopen_is_hermetic(tmp_path):
+    with pytest.raises(AssertionError, match="network in tests"):
+        GitHub(tmp_path / "c.db").get(ISSUE, keep_title)
+
+
+def test_path_must_be_repos_or_search(tmp_path):
+    g, f = gh(tmp_path, {})
+    for p in ("/user", "repos/o/r", "https://api.github.com/repos/o/r"):
+        with pytest.raises(ValueError):
+            g.get(p, lambda b: b)
+    assert f.urls == []
