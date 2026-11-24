@@ -918,3 +918,20 @@ def test_previous_carries_the_process_record():
     view = PatchView("1", "n", "mine", "kernel", [], 0, "s", "a", [], False, frozenset(), False,
                      {}, prev_state={"hint": "h"})
     assert "process" not in _previous(view)
+
+
+def test_view_has_revision_of_links_and_newest_root(conn):
+    pid = store.add_patch(conn, "p", now=1)
+    v1 = store.add_revision(conn, pid, "a@x", subject="[PATCH] fix io", author="me@example.org",
+                            posted_at=100)
+    v2 = store.add_revision(conn, pid, "b@x", version=2, subject="[PATCH v2] fix io",
+                            author="me@example.org", posted_at=200)
+    store.upsert_mails(conn, v1, [make_mail("a@x"),
+                                  make_mail("a1@x", in_reply_to="a@x", subject="Re: x")], 1)
+    store.upsert_mails(conn, v2, [make_mail("b@x", subject="[PATCH v2] fix io",
+                                            body="the v2 cover\n")], 1)
+    store.add_links(conn, pid, ["https://example.org/x"], 7)
+    v = build_view(conn, store.patch_by_id(conn, pid), frozenset())
+    assert v.revision_of == {"a@x": 1, "a1@x": 1, "b@x": 2}
+    assert (v.newest_root, v.newest_root_body) == ("b@x", "the v2 cover\n")
+    assert v.links == (("https://example.org/x", 7),)

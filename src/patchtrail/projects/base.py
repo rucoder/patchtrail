@@ -35,6 +35,10 @@ class PatchView:
     tree_source: str | None = None
     prev_state: dict | None = None
     files: tuple[str, ...] = ()       # paths of the `+++ b/` lines of the patch mails
+    links: tuple[tuple[str, int], ...] = ()    # (url, added_at), in insertion order
+    revision_of: dict[str, int] = field(default_factory=dict)  # msgid -> series version
+    newest_root: str | None = None    # root msgid of the newest series revision
+    newest_root_body: str = ""        # its text body ("" if not stored)
 
 
 @dataclass

@@ -215,6 +215,12 @@ def remove_links(conn, patch_id, urls):
     commit(conn)
 
 
+def link_rows(conn, patch_id) -> list[tuple[str, int]]:
+    """(url, added_at) of the patch's links, in insertion order."""
+    return [(r[0], r[1]) for r in conn.execute(
+        "SELECT url, added_at FROM links WHERE patch_id=? ORDER BY added_at, rowid", (patch_id,))]
+
+
 def links(conn, patch_id) -> list[str]:
     return [r[0] for r in conn.execute(
         "SELECT url FROM links WHERE patch_id=? ORDER BY added_at, rowid", (patch_id,))]

@@ -22,6 +22,7 @@ _THANKS_SHA = re.compile(
 _APPLIED = re.compile(r"Applied|This (?:patch|series) was applied to ")
 _PATCH_N_OF_M = re.compile(r"\s[1-9]\d*/\d+\]")
 _MSGID_TOKEN = re.compile(r"<([^<>\s]+)>")
+_FIXES_URL = re.compile(r"^Fixes:\s*(https?://\S+)\s*$", re.IGNORECASE)
 
 
 def split_mbox(data: bytes) -> list[bytes]:
@@ -104,6 +105,7 @@ class MailInfo:
     change_id: str | None
     to_cc: tuple[str, ...]
     references: tuple[str, ...] = ()
+    fixes_urls: tuple[str, ...] = ()
 
 
 def _thanks_commits(lines: list[str]) -> tuple[tuple[str, str], ...]:
@@ -155,6 +157,7 @@ def parse_mail(raw: bytes) -> MailInfo:
         change_id=change_id,
         to_cc=tuple(a.lower() for _, a in recipients if a),
         references=tuple(_MSGID_TOKEN.findall(_header(msg, "References"))),
+        fixes_urls=tuple(m.group(1) for l in lines if (m := _FIXES_URL.match(l))),
     )
 
 

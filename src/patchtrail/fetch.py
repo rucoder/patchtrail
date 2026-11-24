@@ -101,6 +101,13 @@ def _load(conn, row) -> tuple[PatchView, list[MailInfo]]:
         if r["kind"] == "backport" and r["branch"]:
             backports.setdefault(r["branch"], []).append(r["root_msgid"])
     newest_mails, subject, author, posted_at, files = mails, "", "", 0, {}
+    revision_of: dict[str, int] = {}
+    series = [r for r in revs if r["kind"] == "series"]
+    roots = {r["root_msgid"] for r in series}
+    for r in series:
+        for m in _below(mails, parents, r["root_msgid"], roots - {r["root_msgid"]}):
+            revision_of.setdefault(m.msgid, r["version"])
+    newest_root = newest["root_msgid"] if newest is not None else None
     if newest is not None:
         root = newest["root_msgid"]
         newest_mails = _below(mails, parents, root, {r["root_msgid"] for r in revs} - {root})
@@ -119,7 +126,10 @@ def _load(conn, row) -> tuple[PatchView, list[MailInfo]]:
                  for c in store.commits(conn, pid)],
         tree=tree, tree_source=row["tree_source"], force_stable=bool(row["force_stable"]),
         skips=store.skips(conn, pid), manual_applied=bool(row["manual_applied"]),
-        backports=backports, prev_state=prev[2] if prev else None, files=tuple(files))
+        backports=backports, prev_state=prev[2] if prev else None, files=tuple(files),
+        links=tuple(store.link_rows(conn, pid)), revision_of=revision_of,
+        newest_root=newest_root,
+        newest_root_body=text_body(raws[newest_root])[0] if newest_root in raws else "")
     return view, newest_mails
 
 

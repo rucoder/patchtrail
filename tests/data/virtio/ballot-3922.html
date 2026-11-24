@@ -1,0 +1,773 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head id="Head1"><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta http-equiv="X-UA-Compatible" content="IE=edge" /><title>
+	Projects - OASIS
+</title><meta name='audience' content='ALL' /><meta name='rating' content='General' /><meta name='distribution' content='Global, Worldwide' /><meta name='copyright' content='Higher Logic, LLC' /><meta name='content-language' content='EN' /><meta name='referrer' content='strict-origin-when-cross-origin' /><link rel='SHORTCUT ICON' href='https://higherlogicdownload.s3.amazonaws.com/OASIS/afe93478-9cf3-45a1-aa5d-76a99a4e7d36/UploadedImages/favicon-32x32.png' type='image/png' /><link type='text/css' rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800'/><link type="text/css" rel="stylesheet" href="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Ribbit/Ribbit~main.bundle.ccfdb5f10dea09742bd7.hash.css"/><link href='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/Font-Awesome/7.1.0-pro/css/all.min.css' type='text/css' rel='stylesheet' /><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/themes/prism.min.css" integrity="sha512-tN7Ec6zAFaVSG3TpNAKtk4DOHNpSwKHxxrsiw4GHKESGPs5njn/0sMCUMl2svV4wo4BK/rCP7juYz+zx+l6oeQ==" crossorigin="anonymous" referrerpolicy="no-referrer" /><link href='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/bootstrap/3.4.1/css/bootstrap.min.css' rel='stylesheet' /><link type='text/css' rel='stylesheet' href='https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/Bundles/Desktop_bundle.min.39dc3e94eebf7d6d2964daeadfa372d6f0b2a91f.hash.css'/><link href='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/jquery/jquery-ui-1.13.3.min.css' type='text/css' rel='stylesheet' /><script type="text/javascript">   window.SiteVars = {     "js_root": "/higherlogic/ws/static/javascripts/",    "image_root": "/higherlogic/ws/static/images/",    "css_root": "/higherlogic/ws/static/styles/",    "ws_path": "/higherlogic/ws",    "api_path": "/higherlogic/ws/api",    "ajax_path": "/higherlogic/ws/portal/ajax",  };var isIE6 = false;var isIE7 = false;var isIE8 = false;</script>
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/javascripts/bootstrap-table-develop/dist/bootstrap-table.min.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/hl/bootstrap-select.min.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/javascripts/toastr/toastr.min.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/ws.css" media="screen,projection">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/hl/bootstrap.min.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/hl/font-awesome.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/jquery-ui-1.8.17.custom.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/javascripts/chosen/chosen.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/javascripts/chosen/kavi.chosen.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/javascripts/select2/dist/css/select2.min.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/javascripts/select2-bootstrap-theme/dist/select2-bootstrap.min.css">
+<link rel="stylesheet" type="text/css" href="//fonts.googleapis.com/css?family=Muli:300,400">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/hl/hl-baseline-bootstrap-adjustments.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/hl/hl-design-styles-for-ws.css" media="screen,projection">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/hl/hl-integration-with-ws-classic.css">
+<link rel="stylesheet" type="text/css" href="/higherlogic/ws/static/styles/print.css" media="print"><link href='https://d132x6oi8ychic.cloudfront.net/higherlogic/microsite/generatecss/90d46510-508e-409d-93a1-a3c2844d8538/e867184a-6758-49db-88ba-f24b89a1c199/639300721772900000/34' type='text/css' rel='stylesheet' /><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/video.js/7.21.6/video-js.min.css" integrity="sha512-kCCb9I/QM9hw+hm+JlN2ounNo2bRFZ4r9guSBv0BYk7RezWV2H8eI1unYnpJrU8+2g773WW1qNG+fSQ0X7M3Tg==" crossorigin="anonymous" referrerpolicy="no-referrer"><script type='text/javascript' src='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/JavaScript/promise-fetch-polyfill.js'></script><script type='text/javascript' src='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/JavaScript/systemjs/3.1.6/system.min.js'></script><script type='systemjs-importmap' src='/HigherLogic/JavaScript/importmapping-cdn.json?639311047919486321'></script><script type='text/javascript' src='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/jquery/jquery-3.7.1.min.js'></script><script src='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/jquery/jquery-migrate-3.5.2.min.js'></script><script type='text/javascript' src='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/jquery/jquery-ui-1.13.3.min.js'></script>
+                <script>
+                    window.i18nConfig = {
+                        initialLanguage: 'en',
+                        i18nPaths: {"i18n/js-en.json":"https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/i18n/js-en.28ec084c.json","i18n/react-en.json":"https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/i18n/react-en.e627447a.json"},
+                        languages: [{"languageCode":"en","cultureCode":"en-US","displayName":"English (United States)"}]
+                    };
+                </script><script src='https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/i18n/index.ea931f70.js'></script><script src='https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/bootstrap/3.4.1/js/bootstrap.min.js'></script><script src='https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Ribbit/Ribbit~main.bundle.18570da8280f47461817.hash.js'></script><script type='text/javascript'>var higherlogic_crestApi_origin = 'https://api.connectedcommunity.org'</script><script type='text/javascript' src='/HigherLogic/CORS/easyXDM/easyXDM.Min.js'></script><script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/prism.min.js" integrity="sha512-axJX7DJduStuBB8ePC8ryGzacZPr3rdLaIDZitiEgWWk2gsXxEFlm4UW0iNzj2h3wp5mOylgHAzBzM4nRSvTZA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/plugins/autoloader/prism-autoloader.min.js" integrity="sha512-xCfKr8zIONbip3Q1XG/u5x40hoJ0/DtP1bxyMEi0GWzUFoUffE+Dfw1Br8j55RRt9qG7bGKsh+4tSb1CvFHPSA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/video.js/7.21.6/video.min.js" integrity="sha512-jp3tLLWBMPcSTiyp0e+aYqnXo9ffLfMbU3c5A2wJYxX97nX4FDN2TUNDR/kx/39G+EkA5XKr0ZJU8K0xSSV/oA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script type='text/javascript' src='https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/Bundles/Desktop_bundle.min.b2c14ddab7db8a89752d18dc163e453af08c4b4e.hash.js'></script><script src="/higherlogic/ws/static/javascripts/jquery.cookie.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/functions.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/kwsGlobal.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/action_menu.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/kws/admin_tabbed_container.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/global-modals.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/hl/bootstrap-select.min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/chosen/chosen.jquery.min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/jquery.placeholder.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/jquery.expander.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/raphael/raphael-min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/raphael/g.raphael-min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/raphael/g.pie-min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts//ckeditor/ckeditor.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/QapTcha.jquery.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/jquery.ui.touch-punch.min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/moment.min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/autocolumn.min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/kws/headsup_widget.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/expand.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/filters.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/group-home.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/document-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/modify-pub-data.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/folder.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/folder-sharing.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/bulk_actions/items-table-bulk.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/project-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/project-admin.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/activity-admin.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/ktimeline.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/timeline_2.3.0/timeline_js/timeline-api.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/ballot-details.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/dependent-dates.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/ballot-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/related-projects.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/chart-helper.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/comment-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/view-comment-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/bulk-comments-update.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/ansi-forms-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/event-common.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/toastr/toastr.min.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/workgroup_join.js" type="text/javascript"></script>
+<script src="/higherlogic/ws/static/javascripts/reference-items.js" type="text/javascript"></script>
+<script>if (typeof $.fn.select2 !== 'undefined' && $.isFunction($.fn.select2)) { delete $.fn.select2 };</script>
+<script src="/higherlogic/ws/static/javascripts/select2/dist/js/select2.full.min.js" type="text/javascript"></script><script>window.CDN_PATH = 'https://d3uf7shreuzboy.cloudfront.net'</script><script>var filestackUrl = 'https://static.filestackapi.com/filestack-js/3.51.5/filestack.min.js'; var filestackIntegrity = 'sha512-zQny1fbq1Gi/xHpCzmUI04G5F7fLH5YfWWUEU9BskJ5iL108yH0n0aHbVPGze4pMMBkZjeL5V4F+gkSDlofSAA==';</script><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='//www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-WTW5LRQ8');</script><!-- End Google Tag Manager --></head>
+<body class="bodyBackground ribbit projects interior  ">
+	<!-- Google Tag Manager (noscript) --><noscript><iframe src="//www.googletagmanager.com/ns.html?id=GTM-WTW5LRQ8" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
+	
+    
+    
+
+	
+	
+
+	<div id="MembershipWebsiteAlertContainer" class="row">
+	
+		<span id="MembershipExpirationReminder_b5ca6b6b7d6e42c7b7d95c8e1f5c5b2a"></span>
+
+<script>
+    (function () {
+        var renderBBL = function () {
+            window.renderReactDynamic(['WebsiteAlert', 'MembershipExpirationReminder_b5ca6b6b7d6e42c7b7d95c8e1f5c5b2a', {
+                alertClass: '',
+                linkText: '',
+                linkUrl: '',
+                text: '',
+                isInAuxMenu: 'True',
+                showLink: false,
+                visible: false
+            }]);
+        };
+
+        if (window.renderReactDynamic) {
+            renderBBL();
+        } else {
+            window.addEventListener('DOMContentLoaded', renderBBL);
+        }
+    })()
+</script>
+
+    
+</div>
+
+	<div id="MPOuterMost" class="container  full ">
+		<form method="post" action="./projects" id="MasterPageForm" class="form">
+<input type="hidden" name="ScriptManager1_TSM" id="ScriptManager1_TSM" value="" />
+<input type="hidden" name="StyleSheetManager1_TSSM" id="StyleSheetManager1_TSSM" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
+
+
+<script src="https://ajax.aspnetcdn.com/ajax/4.6/1/MicrosoftAjax.js" type="text/javascript"></script>
+<script type="text/javascript">
+//<![CDATA[
+(window.Sys && Sys._Application && Sys.Observer)||document.write('<script type="text/javascript" src="/ScriptResource.axd?d=uHIkleVeDJf4xS50Krz-yD_AqbwCXzK9nkndtU2yAKKRcg07JI7-0YdTKiH0oh4mf9xfVIJnfdYz7i2cTq9aEKHNI7l8gDoOwVmzPqGBW3vGTpBBcLZ9LXHxV9qyWMEy_LV5g7W8AfEDrM5zWuuIiWX_qgsSXlzGNEbWjrj_cwY1&t=ffffffffbec1863d"><\/script>');//]]>
+</script>
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="738F2F5A" />
+<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="CfDJ8LavmiKAG7xOpKwDvEiznl/iYB+O+Fz6ePGxpG6mO2E3wvQBLxZEPZtCO3ID1RI8WBYgIIypuH8/QKYIQvL92ADR0pDb168uKvnTISD4uaVSKYDHIkMjukSOuXHe+uABhayhdMq3NwndMb44zn57i2HOk+MjPI/YNYIzhHX8d8muqw8W0mqCskXkWcR4YRlq7EtCBOh3gLSb67QD/DsClcY=" />
+            <input name="__HL-RequestVerificationToken" type="hidden" value="CfDJ8LavmiKAG7xOpKwDvEiznl_4Pqlw9TpKYPssmi4czMUyEVZWJJ5wHdbPzLoWal-jBOQtRcNP8mXnpPRTg1Di6vHg-SoDqsUvyL9qvWq4phIGii_R11twnplGDXwnMX6DFm31jr0GvhkpKJITKA3y9E01" />
+			<div id="pnlCookieNotification" class="row cookie-notification-bar banner-bottom">
+	
+				<div class="col-md-10 message-container">
+					<span id="lblCnMessage">This website uses cookies to ensure you get the best experience on our website.</span>
+					&nbsp;<a id="hypCnLearnMore" href="https://www.oasis-open.org/policies-guidelines/privacy/" target="CookieNotification">Learn more</a>
+				</div>
+				<div class="col-md-2">
+					<div class="pull-right">
+						<button type="button" class="btn btn-success" data-microsite-key="afe93478-9cf3-45a1-aa5d-76a99a4e7d36" onclick="HigherLogic.Microsites.Ui.dropCookieNotification(this);">
+							<span class="glyphicon glyphicon-ok"></span>&nbsp;OK
+						</button>
+					</div>
+				</div>
+			
+</div>
+			
+			<div id="GlobalMain">
+				
+				
+			</div>
+
+
+			<!--mp_base--><div id="GlobalMessageContainer">
+                                                <div id="GlobalMessageContent" >
+                                                    <img ID="GlobalMsg_Img" alt="Global Message Icon" src="" aria-hidden="true" />&nbsp;&nbsp;
+                                                    <span id="GlobalMsg_Text"></span><br /><br />
+                                                </div>
+                                        </div>
+			
+			
+			
+			
+			
+			
+
+			<div id="react-setup" style="height:0">
+                
+                <script>
+                    var formTokenElement = document.getElementsByName('__HL-RequestVerificationToken')[0];
+                    var formToken = formTokenElement? formTokenElement.value : '';
+                    window.fetchOCApi = function(url, params) {
+                        return fetch(url, {
+                            method: 'POST',
+                            body: JSON.stringify(params),
+                            headers: {
+                                RequestVerificationFormToken: formToken,
+                                'Content-Type': 'application/json'
+                            }
+                        }).then(function(response) {
+                            return response.json();
+                        }).then(function(body) {
+                            return body.data
+                        });
+                    }
+                </script>
+            
+                
+            <div id="__hl-activity-trace" 
+                traceId="c7c51c4c35ac1d7681e70e2edacf112b"
+                spanId="916ae12d25602cd2"
+                tenantCode="OASIS"
+                micrositeKey="afe93478-9cf3-45a1-aa5d-76a99a4e7d36"
+                navigationKey="a21a855a-b05e-4890-9377-018ded10d233"
+                navigationName="projects"
+                viewedByContactKey="00000000-0000-0000-0000-000000000000"
+                pageOrigin="http://groups.oasis-open.org"
+                pagePath="/projects"
+                referrerUrl=""
+                userHostAddress="184.72.108.89 "
+                userAgent="patchtrail-tests"
+            ></div>
+                <div id="page-react-root"></div>
+                
+                <script id="hlReactRootLegacyRemote" defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRootLegacy/ReactRootLegacy~hlReactRootLegacyRemote.bundle.5b48303e602e33ac71bb.hash.js"></script> 
+                <script>window.reactroot_webpackPublicPath = 'https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/'</script>
+                <script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~runtime~main.bundle.9ccc773b93a52e7562e6.hash.js"></script> 
+                <script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~icons-_yarn_cache_fortawesome-pro-light-svg-icons-npm-7_1_0-36a798f648-c9d2dc4096_zip_node_mo-e7e80c.bundle.95ea46e48005bf00aa59.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~icons-_yarn_cache_fortawesome-pro-solid-svg-icons-npm-7_1_0-543a704882-1519895a78_zip_node_mo-bae77c.bundle.a8e7b7eb23896111ab74.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~vendor-_yarn_cache_call-bound-npm-1_0_4-359cfa32c7-ef2b96e126_zip_node_modules_call-bound_ind-cbc994.bundle.3e1f2229a99d7764e1a0.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~vendor-_yarn_cache_has-symbols-npm-1_1_0-9aa7dc2ac1-959385c986_zip_node_modules_has-symbols_i-f808fc.bundle.ec14ac70ac4cac1da3f3.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~vendor-_yarn_cache_lodash-npm-4_18_1-a64c3070ac-306fea53df_zip_node_modules_lodash_lodash_js.bundle.e793b6093958d631ec9e.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~vendor-_yarn_cache_side-channel-npm-1_1_1-3d97a5a6fb-5fa6393ff6_zip_node_modules_side-channel-b711cd.bundle.e6c2f1d9a97826d6ab3c.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~vendor-_yarn_cache_superagent-npm-10_2_3-792c09e71d-377bf938e6_zip_node_modules_superagent_li-c16a5a.bundle.8d13084be72b165f466e.hash.js"></script><script defer src="https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/ReactRoot/ReactRoot~main.bundle.e4f7d23486f70d28fdd0.hash.js"></script>  
+                <script>
+                    window.hl_tinyMceIncludePaths =  {
+                        cssIncludes: 'https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/Font-Awesome/7.1.0-pro/css/all.min.css|https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/themes/prism.min.css|https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/bootstrap/3.4.1/css/bootstrap.min.css|https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/Bundles/Desktop_bundle.min.39dc3e94eebf7d6d2964daeadfa372d6f0b2a91f.hash.css|https://d2x5ku95bkycr3.cloudfront.net/HigherLogic/jquery/jquery-ui-1.13.3.min.css|https://d132x6oi8ychic.cloudfront.net/higherlogic/microsite/generatecss/90d46510-508e-409d-93a1-a3c2844d8538/e867184a-6758-49db-88ba-f24b89a1c199/639300721772900000/34|<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/video.js/7.21.6/video-js.min.css" integrity="sha512-kCCb9I/QM9hw+hm+JlN2ounNo2bRFZ4r9guSBv0BYk7RezWV2H8eI1unYnpJrU8+2g773WW1qNG+fSQ0X7M3Tg==" crossorigin="anonymous" referrerpolicy="no-referrer">',
+                        tinymcejs: 'https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/JS/Common/hl_common_ui_tinymce.c73218cb8f9d17eb630140a72ea00de7f681539e.hash.js',
+                        hashmentionjs: 'https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/JS/Common/hl_common_ui_tinymce_hashmention.997e7c6729a9526d56cb96cad5a1d25067dae46c.hash.js',
+                        mentionjs: 'https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/JS/Common/hl_common_ui_tinymce_mention.4c2682bf9ef14395389ac26145482f3cb515922d.hash.js',
+                        hashtagjs: 'https://d3uf7shreuzboy.cloudfront.net/WebRoot/stable/Desktop/JS/Common/hl_common_ui_tinymce_hashtag.fc1dc7476607ad8351874a984e774e5f002c90f3.hash.js'
+                    };
+                </script>
+                <script>
+                    window.addEventListener('DOMContentLoaded', function (){
+                        window.renderReactRoot(
+                            [], 
+                            'page-react-root', 
+                            {"tenant":{"name":"OASIS","logoPath":"https://higherlogicdownload.s3.amazonaws.com/OASIS/LogoImages/9fe66531-9561-4c07-9be2-15e5d0612472_Copy of OASIS-Primary-Logo-Full-Colour.png","contactSummary":"<address></address>"},"communityKey":"00000000-0000-0000-0000-000000000000","micrositeKey":"afe93478-9cf3-45a1-aa5d-76a99a4e7d36","micrositeGroupName":"","canUserEditPage":false,"isUserAuthenticated":false,"isUserSuperAdmin":false,"isUserCommunityAdmin":false,"isUserSiteAdmin":false,"isUserCommunityModerator":false,"currentUserContactKey":"00000000-0000-0000-0000-000000000000","showBioBubbles":true,"isTopicCommunity":false,"isSelfModerationCommunity":false,"useCommunityWebApi":false,"hlTest":null,"loginUrl":"/HigherLogic/Security/SAML/localSAMLLoginService.aspx?ReturnUrl=","hasTranslationsProduct":false,"colorPickerDefaults":{"primaryColor":"#1460AA","textOnPrimary":"#FFFFFF","secondaryColor":"#D2D7D1","textOnSecondary":"#292929","linkColor":"#1460AA","linkHoverColor":"#19528A","footerBackgroundColor":"#292929","footerTextColor":"#FFFFFF"}}
+                        )
+                    });
+                </script>
+                
+                <svg aria-hidden="true" style="height: 0px;">
+                    <defs>
+                    <linearGradient id="skeleton-svg-gradient" x1="0" x2="1" y1="0" y2="1">
+                        <stop offset="0%" stop-color="rgba(239, 239, 239, 0.25)">
+                            <animate attributeName="stop-color" values="rgba(239, 239, 239, 0.25); rgba(68, 72, 85, 0.2); rgba(239, 239, 239, 0.25);" dur="3s" repeatCount="indefinite"></animate>
+                        </stop>
+                        <stop offset="100%" stop-color="rgba(68, 72, 85, 0.2)">
+                            <animate attributeName="stop-color" values="rgba(68, 72, 85, 0.2); rgba(239, 239, 239, 0.25); rgba(68, 72, 85, 0.2);" dur="3s" repeatCount="indefinite"></animate>
+                        </stop>
+                    </linearGradient>
+                    </defs>
+                </svg>
+            
+            </div>
+
+			<div id="MPOuterHeader" class="row siteFrame">
+				<div class="col-md-12">
+					
+					<div id="NAV" class="row traditional-nav">
+                        <div class="col-md-12">
+							
+								<div id="navskiplinkholder" class="skiplinkholder"><a id="navskiplink" href="#MPContentArea">Skip main navigation (Press Enter).</a></div>
+								<div id="MPButtonBar">
+									<nav class="navbar navbar-default">
+										<div class="navbar-header">
+
+											<div id="LogoNavPlaceholder">
+												<div id="NavLogo_NavLogo" class="row" role="banner">
+	<div class="col-md-12">
+		<div id="NavLogo_DesktopLogoDiv" class="LogoImg inline">
+			<a href='https://groups.oasis-open.org/home' data-use-scroll="False">
+				<img src='https://higherlogicdownload.s3.amazonaws.com/OASIS/LogoImages/9fe66531-9561-4c07-9be2-15e5d0612472_Copy of OASIS-Primary-Logo-Full-Colour.png' alt="OASIS logo. This will take you to the homepage" style=' height:36px;' />
+			</a>
+		</div>
+		<div id="NavLogo_PhoneLogoDiv" class="LogoImg inline">
+			<a href='https://groups.oasis-open.org/home'>
+				<img src='https://higherlogicdownload.s3.amazonaws.com/OASIS/LogoImages/9fe66531-9561-4c07-9be2-15e5d0612472_Copy of OASIS-Primary-Logo-Full-Colour.png' alt="OASIS logo. This will take you to the homepage"  style=''/>
+			</a>
+		</div>
+	</div>
+</div>
+
+											</div><div id="RibbitWelcomeMobile" class="inline">
+													<div class="Login">
+		<a type="button" class="btn btn-primary" href="/HigherLogic/Security/SAML/localSAMLLoginService.aspx?ReturnUrl=https%3a%2f%2fgroups.oasis-open.org%2fprojects" qa-id="login-link">Log in</a>
+	</div>
+
+											</div>
+											<button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-ex1-collapse, .icon-bar-start">
+												<span class="sr-only">Toggle navigation</span>
+												<span class="icon-bar-start"></span>
+												<span class="icon-bar"></span>
+												<span class="icon-bar"></span>
+												<span class="icon-bar"></span>
+											</button>
+										</div>
+										<div class="collapse navbar-collapse navbar-ex1-collapse">
+											<div class="row">
+												<div class="col-md-12 ">
+													<ul class="nav navbar-nav">
+														<li ><a href='/home'  ><span>Workspace Home</span></a></li><li class='dropdown'><a href='/communities' href='' role='button' class='dropdown-toggle' data-toggle='dropdown' aria-expanded='false' aria-label='Show Communities submenu'><span>Communities</span> <strong class='caret'></strong></a><ul class='dropdown-menu'><li ><a href='/communities/mycommunities'  >My Communities</a></li><li ><a href='/communities/allcommunities'  >All Communities</a></li></ul></li><li ><a href='/member-home-redirect-for-admins'  ><span>Member Home (Admin)</span></a></li><li ><a href='/policies-guidelines'  ><span>Policies & Guidelines</span></a></li>
+													</ul>
+													<div id="searchColumn">
+														<div id="MPSearchBlock" role="search">
+															
+<script type="text/javascript">
+
+	System.import('Common/SearchBox.js').then(function () {
+
+       $('#SearchControl_SearchButton').click(function () {
+            $('#SearchControl_hiddenSearchButton').click();
+       });
+
+		$('#SearchControl_SearchInputs')
+			.hl_ui_common_searchBox({
+				controlId: 'SearchControl_SearchInputs',
+				inputId: 'SearchControl_SearchTerm',
+				buttonId: 'SearchControl_hiddenSearchButton'
+		});
+	});
+
+</script>
+
+<button id="SearchToggleIcon" type="button" class="btn btn-default" style="display: none;" aria-label="searchToggle">
+	<span class="glyphicon glyphicon-search" style="vertical-align: middle"/>
+</button>
+
+<div id="SearchControl_newSearchBox" class="">
+	<div id="SearchControl_SearchInputs" class="SearchInputs">
+	
+		<div id="SearchControl_WholeSearch">
+		
+			<div class="input-group" style="vertical-align: middle">
+				<input name="ctl00$SearchControl$SearchTerm" type="text" id="SearchControl_SearchTerm" class="form-control" autocomplete="off" qa-id="search-term" aria-label="Search Box" placeholder="" Title="search" style="font-weight: normal;" />
+				<div id="SearchControl_SearchBoxToggle" class="input-group-btn">
+					<button id="SearchControl_SearchButton" type="button" class="btn btn-default" aria-label="search">
+						<span class="far fa-search" style="vertical-align: middle" />
+						
+					</button>
+				</div>
+				<input type="submit" name="ctl00$SearchControl$hiddenSearchButton" value="hidden search" id="SearchControl_hiddenSearchButton" aria-hidden="true" style="display: none;" />
+			</div>
+		
+	</div>
+	
+</div>
+</div>
+
+														</div>
+														
+														<div id="RibbitWelcome" class="inline">
+																<div class="Login">
+		<a type="button" class="btn btn-primary" href="/HigherLogic/Security/SAML/localSAMLLoginService.aspx?ReturnUrl=https%3a%2f%2fgroups.oasis-open.org%2fprojects" qa-id="login-link">Log in</a>
+	</div>
+
+														</div>
+														
+														
+													</div>
+												</div>
+											</div>
+										</div>
+									</nav>
+								</div>
+								<div class="MenuBarUnderline">
+								</div>
+							
+						</div>
+                    </div>
+
+					<div id="066256c758b14f4da89f1f57ffdc40cb" class="MobileFab">
+						<script>
+							function renderControl() {{
+								window.renderReactDynamic(['MobileFab', '066256c758b14f4da89f1f57ffdc40cb', {}]);
+							}}
+							if (window.renderReactDynamic) {{
+									renderControl();
+							}} else {{
+								window.addEventListener('DOMContentLoaded', renderControl);
+							}}
+						</script>
+					</div>
+					
+				</div>
+			</div>
+			<div id="MPOuter" class="row siteFrame ">
+				
+				
+				<div id="ContentColumn" class="col-md-12">
+					<!--content-->
+					
+					
+					
+					<div id="MPContentArea" class="MPContentArea no-pageTitle-padding" role="main">
+	
+						
+						
+
+						
+
+<div id="InteriorPageTitle" style="display: none;" aria-hidden="True">
+	<div id="RibbitBanner_MPInnerPageSVGBanner" style="color:#FFFFFF;
+					display:flex;
+					height: 166px;
+					width: 100%;">
+			<svg id="RibbitPageTitle_Svg" style="height: 166px; width: 100%; position: absolute;"
+				xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 166" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
+				>
+				<defs>
+					<linearGradient id="a" x1="399.6" x2="1238.185" y1="-398.455" y2="440.13" gradientTransform="matrix(1 0 0 -1 0 252)" gradientUnits="userSpaceOnUse">
+						<stop offset="0" stop-color="#9fa2a4"></stop>
+						<stop offset="1" stop-color="#dcddde"></stop>
+					</linearGradient>
+					<linearGradient id="b" x1="-8455.753" x2="-5370.533" y1="-1501.49" y2="1583.73" gradientTransform="matrix(-.264 0 0 -1 -1028.524 252)" xlink:href="#a"></linearGradient>
+					<linearGradient id="c" x1="390.247" x2="1197.197" y1="-389.102" y2="417.848" xlink:href="#a"></linearGradient>
+					<linearGradient id="d" x1="399.6" x2="1246.556" y1="-398.455" y2="448.501" xlink:href="#a"></linearGradient>
+					<linearGradient id="e" x1="-10482.125" x2="-7325.674" y1="-1392.28" y2="1764.172" gradientTransform="matrix(-.264 0 0 -1 -1550.139 311.401)" xlink:href="#a"></linearGradient>
+					<linearGradient id="f" x1="2590.443" x2="5029.843" y1="-1082.229" y2="1357.171" gradientTransform="matrix(.339 0 0 -1 -489.358 311.401)" xlink:href="#a"></linearGradient>
+					<clipPath id="g">
+						<path fill="none" d="M-1.2 0H1598.8V250H-1.2z"></path>
+					</clipPath>
+				</defs>
+				<g style="isolation: isolate;">
+					<path id="PageTitleH1_Svg_Fill_Color" fill="#F58023" d="M-0 0H1600V250H-0z"></path>
+					<path fill="url(#a)" fill-rule="evenodd" d="M-.4 250s157.2-125.2 321.9-125 217.6 87.3 488.1 87.3 408-149.6 565.9-149.6 224.1 118.4 224.1 118.4v68.9z" style="mix-blend-mode: multiply;"></path>
+					<path fill="url(#b)" fill-rule="evenodd" d="M1601.2 205.755s-157.2-125.2-321.9-125-217.6 87.3-488.1 87.3-408-149.5-565.9-149.5-224.1 118.3-224.1 118.3l-1.6 113.6h1600z" opacity="0.43" style="mix-blend-mode: multiply; isolation: isolate;"></path>
+					<path fill="url(#c)" fill-rule="evenodd" d="M-.2 212.755s162.4-169.7 496-149.6c282.8 17 373.6 129.5 566.1 140.7 192.4 11.2 531.8 26.8 531.8 26.8l6 19.8H-.4z" opacity="0.4" style="mix-blend-mode: multiply; isolation: isolate;"></path>
+					<path fill="url(#d)" fill-rule="evenodd" d="M-.4 250s176.8-94.5 537.2-94.5 363.8 74.6 525 74.6 218-203.1 356.4-203.1 181.4 223 181.4 223H-.4z" opacity="0.4" style="mix-blend-mode: multiply; isolation: isolate;"></path>
+					<path fill="url(#e)" fill-rule="evenodd" d="M1600.4 116.955l-.8-116.5c-17.382 0-372.332-3.194-388.112 1.777C1153.205 20.59 1016.513 118 770.388 116.5 572.8 115.3 458.1 27.455 380.173-.555L-.4.455l.8 77.1-.8 172.9h1600z" opacity="0.43" style="mix-blend-mode: multiply; isolation: isolate;"></path>
+					<path fill="url(#f)" fill-rule="evenodd" d="M.5 116.955s156.8-71.6 321.1-71.5 168.6 70.758 438.5 70.758S1215.5 9.955 1373 9.955s223.6 67.7 223.6 67.7l.8 172.9H1.3z" opacity="0.43" style="mix-blend-mode: multiply; isolation: isolate;"></path>
+				</g>
+			</svg>
+
+			<div class="svg-overlay-container"
+				 style="color:#FFFFFF;
+						position: absolute;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						height:166px;
+						width: 100%;">
+				
+					<div style="max-width: 1200px; width: 100%;">
+						<h1 id="PageTitleH1" style="color:white; margin: 0px;">Projects</h1>
+					</div>
+				
+			</div>
+		</div>
+	
+</div>
+
+<div class="modal fade" id="community-navigator-modal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header" style="border:none;">
+        <button type="button" class="close" aria-label="Close" data-dismiss="modal" >
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body community-navigator">
+      </div>
+    </div>
+  </div>
+</div>
+
+
+						
+                        <input type="hidden" name="ctl00$DefaultMasterHdnCommunityKey" id="DefaultMasterHdnCommunityKey" value="00000000-0000-0000-0000-000000000000" />
+
+						<div id="FlashMessageContainer">
+
+</div>
+						
+                        
+						
+						
+    <div id="MainCopy_ContentWrapper">       
+        </form><div id="grouptabs_closed" class="container">
+  <ul class="grouptabs">
+            <li >
+          <a href="/higherlogic/ws/public">Home</a>
+        </li>
+            <li >
+          <a href="/higherlogic/ws/public/documents?wg_id=">Documents</a>
+        </li>
+            <li >
+          <a href="/higherlogic/ws/public/ballots?wg_id=">Ballots</a>
+        </li>
+      </ul>
+</div><!-- #grouptabs_closed -->
+<div class="ws pagewrap container"><!-- from _tabs.smarty.html -->
+<table class="lineborder" border="0" cellpadding="4" cellspacing="1" width="100%" summary="ballot details">
+<colgroup>
+  <col width="30%">
+  <col width="70%">
+</colgroup><tr class="ballot-title">
+  <td class="label">Title</td>
+  <td class="entry">Resolve Issue #246: transport-mmio: Add v3, which polls for reset completion</td>
+</tr>
+<tr class="ballot-description">
+  <td class="label">Description</td>
+  <td class="entry">Please vote Yes if you agree with all of the following.<br />If you disagree, please vote No.<br />If you don't have an opinion, please vote Abstain.<br /><br />I move that:<br />The TC agrees to resolve the following specification issue:<br />Issue #246: transport-mmio: Add v3, which polls for reset completion<br />--------------------------------------<br />Let devices using the MMIO transport avoid stalling the driver (virtual) CPU during device reset, which requires introducing a new MMIO transport version.<br /><br />So far, the MMIO transport requires a device to complete reset during the write of zero to the Status register. When the (virtual) CPU writing zero to the Status register needs to be stalled during this, this may violate real-time requirements.<br /><br />Address this by introducing a new MMIO transport version, v3, where the driver must poll for reset completion, and, hence, the device reset does not have to complete during the write to the Status register.<br /><br />Latest proposal: https://lore.kernel.org/virtio-comment/addr1@example.org/<br />--------------------------------------<br /><br />The TC accepts the following proposed changes to the specification:<br />--------------------------------------<br />https://lore.kernel.org/virtio-comment/addr1@example.org/<br />--------------------------------------<br /><br />The TC agrees to include the above change(s) in specification version(s) "virtio-v1.5-cs01", and future versions of the<br />specification.<br /><br />--------------------------------------<br /><br />Reminder: A Voting Member must be active in a TC to maintain voting rights.  As<br />the Virtio TC has adopted a standing rule to conduct business only by<br />electronic ballot, without Meetings, a Voting Member who fails to cast a ballot<br />in two consecutive Work Product Ballots loses his or her voting rights at the<br />close of the second ballot missed.<br /><br />--------------------------------------</td>
+</tr>
+<tr class="ballot-options">
+  <td class="label">Ballot Options</td>
+  <td class="entry">
+<!-- options -->
+<strong>Ballot has closed</strong><br>
+
+<table summary='ballot options'>
+<tr class='entry'><td class='ballot-readonly-box'>[&nbsp;]</td>
+<td class='ballot-readonly-text'>Yes</td>
+</tr>
+<tr class='entry'><td class='ballot-readonly-box'>[&nbsp;]</td>
+<td class='ballot-readonly-text'>No</td>
+</tr>
+<tr class='entry'><td class='ballot-readonly-box'>[&nbsp;]</td>
+<td class='ballot-readonly-text'>Abstain</td>
+</tr>
+
+</table>
+</td>
+</tr><tr class="ballot-open">
+  <td class="label">Opening Date</td>
+  <td class="entry"> Tue, May 12 2026 4:30 am Eastern Daylight Time</td>
+</tr>
+<tr class="ballot-closed">
+  <td class="label">Closing Date</td>
+  <td class="entry"> Tue, May 19 2026 4:30 am Eastern Daylight Time</td>
+</tr><tr class='ballot-actionbar'><td class='formdesc' colspan='2'>Ballot has closed.</td></tr></table>
+<script type="text/javascript">
+<!--
+$(document).ready(function() {
+    var add_reference_anchors = $('a.add_reference_item');
+    if (add_reference_anchors.length > 0) {
+        add_reference_anchors.kavi_add_references_modal({
+            
+                        workgroup_id: 490,
+            upload_allowed: true,
+                                                            this_object: '3922:Ballot',
+                        
+            item_type_list: 'Document,Ballot,Event,Action Item',
+            add_button_text: 'Add References'
+        });
+    }
+});
+// -->
+</script>
+
+
+<div class="action-table reference-material bootstrap-table" id="event_reference_item_table">
+  <h3>Referenced Items</h3>
+  <div class="indent-section">
+    <table class='k-reference-items action-table kmenuable references_table' cellspacing='1' border='0' width='100%' summary='references'>
+          <thead>
+        <tr>
+          <th class="name">Name</th>
+          <th class="type">Type</th>
+          <th class="date">Date</th>
+          <th class="action">Actions</th>
+        </tr>
+      </thead>
+                                                                                        
+                                          
+                                          
+              <tr id="kdoc_73334"
+                  class="k-reference-item kmenuable itemdetails_container ">
+
+                                <td style="display:none">
+                                      <input type='hidden' name='my_offset' value='0'/>
+                    <input type='hidden' name='my_object' value='73334:Document'/>
+                    <input type="hidden" value="73334"
+                          name="referenced_items[Document][0][id]"/>
+                    <input type="hidden" value="Archive"
+                          name="referenced_items[Document][0][reference_type]"/>
+                                  </td>
+
+                                    <td class="itemdetails_anchor"><p><img class='kdocicon' src='/higherlogic/ws/static/images/icons/workgroup/document/icon_generic_16.gif' border='0' style='vertical-align:middle' alt='' /> 03922: Resolve Issue #246: transport-mmio: Add v3, which polls for reset completion</p></td>
+                                                  <td><p>Document (Archive)</p></td>
+                
+                <td><p>2026-05-19</p></td>
+                <td>
+                                                                                                                                No Access
+                                                                                                    </td>
+              </tr>
+                                                               </table>
+  </div>
+</div>
+
+
+<br />
+<div id='panels' class='ballot-info-widget panels_ballot_detail'>
+    <table border='0' cellpadding='4' cellspacing='1' width='100%' summary='ballot info'>
+        <tr><td class='ballot-info-widget-title' class='label' valign='top'><a href='/higherlogic/ws/public/ballot?id=3922&amp;vr=1&amp;ew='><img src='/higherlogic/ws/static/images/icons/workgroup/plus.gif' style='vertical-align:middle' width='16' height='16' border='0' alt='+' /></a>&nbsp;<a href='/higherlogic/ws/public/ballot?id=3922&amp;vr=1&amp;ew='><b>View Voting Results...</b></a></td></tr>
+        
+    </table>
+</div>
+</div><form method="post" action="./projects" id="MasterPageForm" class="form"> </div>
+        <div id="MainCopy_extraPanel">
+		
+        
+	</div>
+        
+    </div>
+
+						
+						
+
+						
+					
+</div>
+					
+					
+					<!--end content-->
+				</div>
+
+			</div>
+
+			<div id="MPOuterFooter" class="row siteFrame">
+				<div id="FOOTER" class="col-md-12">
+					
+					
+					<div id="MPFooter" class="row">
+						<div class="Footer col-md-12">
+							<div id="FooterContent">
+	
+							<div class="row row-wide clearfix "><div class="col-md-3 section1"><div class="ContentItemHtml footer-logo">
+
+<div class="HtmlContent"><p><img src="https://higherlogicdownload.s3.amazonaws.com/OASISSB01/ab3d4e5f-582f-48df-bb84-ee2ff4124aaa/UploadedImages/OASIS-Primary-Logo-Mono-White.png" title="OASIS Open logo (white)" class="img-responsive" alt="" data-mce-hlimagekey="21d0c1bb-2c25-ff5e-c19a-39f91dda6b75" data-mce-hlselector="#HLExpressContentEdit_b959eb4e-303b-4183-a011-25ed61978183-tinyMceHtml"></p>
+<p></p></div><div class="HtmlFooter"></div></div><div class="ContentItemHtml"><div class="HtmlContent"><p><a class="footer-social-link" href="http://facebook.com/oasis.open" target="_blank" rel="noopener"><i class="fab fa-facebook-f"></i></a>      <a class="footer-social-link" href="http://twitter.com/OASISopen" target="_blank" rel="noopener"><i class="fab fa-twitter">  </i></a>   <a class="footer-social-link" href="https://www.linkedin.com/company/oasis/" target="_blank" rel="noopener"><i class="fab fa-linkedin-in"></i></a>     <a class="footer-social-link" href="https://www.youtube.com/c/Oasis-openOrg" target="_blank" rel="noopener"><i class="fab fa-youtube"></i></a></p></div><div class="HtmlFooter"></div></div></div><div class="col-md-3 section2"><div class="ContentItemHtml">
+
+<h2>Contact Us</h2><div class="HtmlContent"><p><strong>OASIS Open</strong><br><span>400 TradeCenter, Suite 5900</span><br><span>Woburn, MA 01801</span><br><span>USA</span></p>
+<p><strong>Phone</strong><br><span>+1 781 425 5073</span></p></div><div class="HtmlFooter"></div></div></div><div class="col-md-3 section3"><div class="ContentItemHtml">
+
+<h2>Membership</h2><div class="HtmlContent"><p><a href="https://www.oasis-open.org/join-2/">Get Involved</a></p>
+<p><a href="https://www.oasis-open.org/join-an-open-project/">Join an Open Project</a></p>
+<p><a href="https://www.oasis-open.org/join-a-tc/">Join a Technical Committee</a></p>
+<p><br><br></p></div><div class="HtmlFooter"></div></div></div><div class="col-md-3 section4"><div class="ContentItemHtml">
+
+<h2>Privacy & Terms</h2><div class="HtmlContent"><p><a href="https://www.oasis-open.org/org/">About Us</a><br><a href="https://www.oasis-open.org/policies-guidelines/privacy/">Privacy</a></p></div><div class="HtmlFooter"></div></div></div></div>
+</div>
+							<div id="MPBottomMenu" class="MPBottomMenu" align="center">
+								
+								
+							</div>
+						</div>
+					</div>
+					<div class="row">
+						<div id="MPCopyright" class="col-md-12">
+							Copyright 2026. All rights reserved.
+							
+						</div>
+					</div>
+					
+					
+					
+					<div class="row">
+						<div class="col-md-12"></div>
+					</div>
+					
+
+				</div>
+			</div>
+
+			<div id="MPFooterLink" class="row siteFrame">
+				<div class="col-md-12">
+					<div id="MPFooterLinkContent">
+						<a href="http://www.higherlogic.com" target="_blank">Powered by Higher Logic</a>
+					</div>
+				</div>
+			</div>
+			<!--mp_base--><div id="GlobalPopupContainer">
+                                                <div id="GlobalPopupContent" >
+                                                    <img ID="imgGlobalProcessing" alt="Global message icon" src="https://d2x5ku95bkycr3.cloudfront.net/img/loading.gif" />
+                                                </div>
+                                             </div>
+			
+			
+		
+
+<script type="text/javascript">
+//<![CDATA[
+var _suppressGlobalPopupContainer = false;
+              
+                                    Sys.Application.add_load(GlobalApplicationLoadHandler);
+
+                                    function GlobalApplicationLoadHandler(sender, args) {
+                                        var prm = Sys.WebForms.PageRequestManager.getInstance();
+                                        if (!prm.get_isInAsyncPostBack()) {
+                                            prm.add_initializeRequest(initRequest);
+                                            prm.add_endRequest(endRequest);
+                                        }
+                                    }
+                                    function initRequest(sender, args) {
+                                        if (!_suppressGlobalPopupContainer) {
+                                            hl_common_ui_blockUI();
+                                        }
+                                    }
+
+                                    function endRequest(sender, args) {
+                                         hl_common_ui_unBlockUI();
+                                    }window.__TsmHiddenField = $get('ScriptManager1_TSM');//]]>
+</script>
+</form>
+	</div>
+	<script>
+
+        
+
+		$(document).ready(function () {
+
+			var path = window.location.pathname;
+			var lastChar = path.substr(-1); // Selects the last character
+			if (lastChar != '?' && lastChar != '/' && lastChar != ';') { // If the last character is not a slash
+				path = path + '/'; // Append a slash to it.
+			}
+
+			$('ul.navbar-nav a').each(function () {
+				var myHref = $(this).attr('href').split("?")[0];
+				var lastChar2 = myHref.substr(-1); // Selects the last character
+				if (lastChar2 != '?' && lastChar2 != '/' && lastChar2 != ';') { // If the last character is not a slash
+					myHref = myHref + '/'; // Append a slash to it.
+				}
+				if (path == myHref) {
+					$(this).parents('li').last().addClass('active current-page');
+					$(this).parent('li').addClass('active current-page');
+				}
+			});
+
+
+
+			$('#modalTags').on('tagAdded',
+				function () {
+					var oldCount = parseInt($('#litCommunityTagsCount').text());
+					$('#litCommunityTagsCount').text(oldCount + 1);
+				}).on('tagRemoved',
+					function () {
+						var oldCount = parseInt($('#litCommunityTagsCount').text());
+						$('#litCommunityTagsCount').text(oldCount - 1);
+					});
+
+			var isImpersonating = false;
+			var isADLogin = false;
+
+            
+
+			$(window).on('scroll',
+				function () {
+
+					var navHeight = $("#HEADER").height() ?? 0;
+					// Creating a stickyNav-filler to fill in the position of the stickyNav when it pops out of its position in the DOM to avoid the flicker experience
+					if ($(document).scrollTop() > navHeight) {
+
+						if (isImpersonating)
+							$('#pnlImpersonation').addClass('sticky');
+
+						if ($('.stickyNav-filler').length === 0) {
+							$('#NAV').parent()
+								.append($('<div class="stickyNav-filler"></div>').height($('#NAV').height()));
+							$('#NAV').addClass(
+                                'stickyNav stickyNav-full ');
+						}
+					} else {
+
+						if (isImpersonating)
+							$('#pnlImpersonation').removeClass('sticky');
+
+						if ($('.stickyNav-filler').length > 0) {
+							$('.stickyNav-filler').remove();
+							$('#NAV').removeClass(
+                                'stickyNav stickyNav-full ');
+						}
+					}
+				});
+
+            
+
+			let iframe = document.querySelector('iframe[id^="easyXDM_HLeasyXDM"]');
+			iframe.ariaHidden = 'true';
+		});
+
+        //var btn = $.fn.button.noConflict(); // reverts $.fn.button to jqueryui btn
+        //$.fn.btn = btn; // assigns bootstrap button functionality to $.fn.btn
+    </script>
+</body>
+
+</html>
