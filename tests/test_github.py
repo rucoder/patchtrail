@@ -32,7 +32,7 @@ def test_first_get_stores_etag_and_kept_data(tmp_path):
     assert g.requests == 1 and "if-none-match" not in f.headers[0]
     from patchtrail import db
     row = db.connect(tmp_path / "c.db").execute("SELECT etag, data FROM http_cache").fetchone()
-    assert row["etag"] == '"e1"' and json.loads(row["data"]) == {"title": "t"}
+    assert row["etag"] == '"e1"' and json.loads(row["data"]) == {"pages": 1, "kept": {"title": "t"}}
 
 
 def test_304_returns_cached(tmp_path):
@@ -114,18 +114,72 @@ def test_search_limit_does_not_block_core(tmp_path):
     assert g.get(ISSUE, keep_title) == {"title": "t"}
 
 
+def _pages(c, sizes, first_etag='"p1"'):
+    """Routes for a list of len(sizes) pages; the first page answers 200 then 304."""
+    u = [BASE + c + "?per_page=100"] + [BASE + c + f"?per_page=100&page={n}"
+                                         for n in range(2, len(sizes) + 1)]
+    routes = {}
+    for i, url in enumerate(u):
+        h = {"Link": f'<{u[i + 1]}>; rel="next"'} if i + 1 < len(u) else {}
+        if i == 0:
+            h["ETag"] = first_etag
+        routes[url] = [(200, h, body([{"i": j} for j in range(sizes[i])]))]
+    return u, routes
+
+
 def test_paginates_link_next(tmp_path):
     c = "/repos/o/r/issues/1/comments"
-    u1 = BASE + c + "?per_page=100"
-    u2, u3 = u1 + "&page=2", u1 + "&page=3"
-    link = lambda n: {"ETag": '"p1"', "Link": f'<{n}>; rel="next", <{u3}>; rel="last"'}  # noqa: E731
-    pages = {u1: [(200, link(u2), body([{"i": i} for i in range(100)])), (304, {}, b"")],
-             u2: [(200, {"Link": f'<{u3}>; rel="next"'}, body([{"i": i} for i in range(100)]))],
-             u3: [(200, {}, body([{"i": i} for i in range(5)]))]}
-    g, f = gh(tmp_path, pages)
-    assert len(g.get(c, lambda b: b, paginate=True)) == 205 and g.requests == 3
-    assert len(g.get(c, lambda b: b, paginate=True)) == 205 and g.requests == 4
-    assert f.headers[3]["if-none-match"] == '"p1"' and f.headers[1].get("if-none-match") is None
+    u, routes = _pages(c, [100, 100, 5])
+    g, f = gh(tmp_path, routes)
+    assert len(g.get(c, lambda b: b, paginate=True)) == 205
+    assert g.requests == 3 and f.urls == u
+
+
+def test_paginated_single_page_304(tmp_path):
+    c = "/repos/o/r/issues/1/comments"
+    u, routes = _pages(c, [5])
+    routes[u[0]].append((304, {}, b""))
+    g, f = gh(tmp_path, routes)
+    assert len(g.get(c, lambda b: b, paginate=True)) == 5
+    assert len(g.get(c, lambda b: b, paginate=True)) == 5 and g.requests == 2
+    assert f.headers[1]["if-none-match"] == '"p1"'
+
+
+def test_paginated_multi_page_refetches(tmp_path):
+    c = "/repos/o/r/issues/1/comments"
+    u, routes = _pages(c, [100, 5])
+    g, f = gh(tmp_path, routes)
+    assert len(g.get(c, lambda b: b, paginate=True)) == 105
+    u2, routes2 = _pages(c, [100, 6])
+    g2 = GitHub(tmp_path / "c.db", urlopen=(f2 := FakeUrlopen(routes2)))
+    assert len(g2.get(c, lambda b: b, paginate=True)) == 106
+    assert g2.requests == 2 and all("if-none-match" not in h for h in f2.headers)
+
+
+def test_page_cap(tmp_path):
+    c = "/repos/o/r/issues/1/comments"
+    u, routes = _pages(c, [1] * 52)
+    g, f = gh(tmp_path, routes)
+    with pytest.raises(GitHubError, match="too many pages"):
+        g.get(c, lambda b: b, paginate=True)
+    assert g.requests == 50
+
+
+def test_redirect_never_carries_token(tmp_path):
+    # urllib copies Request.headers onto a redirect but not the unredirected ones.
+    seen = []
+
+    def opener(req, timeout=None):
+        seen.append(req)
+        raise urllib.error.HTTPError(req.full_url, 302, "found",
+                                     {"Location": "https://evil.example/x"}, None)
+
+    g = GitHub(tmp_path / "c.db", token="t0ken-xyz", urlopen=opener)
+    with pytest.raises(GitHubError):
+        g.get(ISSUE, keep_title)
+    assert "Authorization" not in seen[0].headers
+    assert seen[0].unredirected_hdrs["Authorization"] == "Bearer t0ken-xyz"
+    assert len(seen) == 1
 
 
 def test_pagination_ignores_other_hosts(tmp_path):

@@ -13,6 +13,7 @@ from typing import Any
 from patchtrail import __version__, db
 
 API = "https://api.github.com"
+MAX_PAGES = 50
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="next"')
 
 
@@ -50,15 +51,17 @@ class GitHub:
         headers = {"Accept": "application/vnd.github+json",
                    "X-GitHub-Api-Version": "2022-11-28",
                    "User-Agent": f"patchtrail/{__version__}"}
-        if self._token:
-            headers["Authorization"] = f"Bearer {self._token}"
         if etag:
             headers["If-None-Match"] = etag
+        req = urllib.request.Request(url, headers=headers)
+        if self._token:
+            # urllib copies req.headers onto a redirect but not the unredirected ones:
+            # the token never follows a redirect to another host.
+            req.add_unredirected_header("Authorization", f"Bearer {self._token}")
         opener = self._urlopen or urllib.request.urlopen
         self.requests += 1
         try:
-            with opener(urllib.request.Request(url, headers=headers),
-                        timeout=self.timeout) as r:
+            with opener(req, timeout=self.timeout) as r:
                 status, hdrs, body = r.status, r.headers, r.read()
         except urllib.error.HTTPError as e:
             status, hdrs = e.code, e.headers
@@ -94,26 +97,36 @@ class GitHub:
         try:
             row = conn.execute("SELECT etag, data FROM http_cache WHERE url=?",
                                (url,)).fetchone()
-            status, hdrs, body = self._request(url, path, row["etag"] if row else None)
+            cached = json.loads(row["data"]) if row else None
+            # Only page 1's ETag is known: a list that came from several pages can change
+            # on page 2 while page 1 still answers 304, so it is refetched whole.
+            etag = row["etag"] if row and cached["pages"] == 1 else None
+            status, hdrs, body = self._request(url, path, etag)
             if status == 304:
                 if row is None:
                     raise GitHubError(f"GitHub answered 304 without a cache: {path}")
-                return json.loads(row["data"])
+                return cached["kept"]
             etag = hdrs.get("ETag")
             try:
                 parsed = json.loads(body)
+                pages = 1
                 if paginate:
                     nxt = _NEXT.search(hdrs.get("Link") or "")
                     while nxt:
                         link = nxt.group(1)
                         if not link.startswith(API + "/"):
                             break
+                        if pages >= MAX_PAGES:
+                            raise GitHubError(f"too many pages: {path}")
+                        pages += 1
                         lpath = urllib.parse.urlsplit(link)
                         _, h2, b2 = self._request(link, lpath.path, None)
                         parsed = parsed + json.loads(b2)
                         nxt = _NEXT.search(h2.get("Link") or "")
                 kept = keep(parsed)
-                data = json.dumps(kept)
+                data = json.dumps({"pages": pages, "kept": kept})
+            except GitHubError:
+                raise
             except (ValueError, TypeError) as e:
                 raise GitHubError(f"GitHub sent bad JSON: {path}: "
                                   f"{type(e).__name__}") from None
