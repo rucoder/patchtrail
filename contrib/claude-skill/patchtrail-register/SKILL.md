@@ -52,7 +52,9 @@ Which way to register:
 
 A patch to the virtio specification (virtio-comment, or virtio-dev alone) is registered the same
 way. Once its GitHub issue is opened, link it so patchtrail knows it before the vote-request
-reply: `ptl link <name> https://github.com/oasis-tcs/virtio-spec/issues/N`.
+reply: `ptl link <name> https://github.com/oasis-tcs/virtio-spec/issues/N`. The link alone does
+not read the issue; then run `ptl fetch <name>` (or wait for the next scheduled fetch), and
+`ptl show <name>` shows the issue and the reply to send.
 
 ## Notes
 

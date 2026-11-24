@@ -34,9 +34,11 @@ Example:
 
 A patch to the virtio specification (virtio-comment, or virtio-dev alone) is registered like any
 other. After its GitHub issue is opened, link the issue so patchtrail knows it before the
-vote-request reply:
+vote-request reply, then fetch the patch: the link alone does not read the issue, the patch's
+next fetch does (`ptl fetch`, or the next scheduled fetch).
 
     ptl link <short-name> https://github.com/oasis-tcs/virtio-spec/issues/N
+    ptl fetch <short-name>
 
 ## From another machine: `POST /api/patches`
 

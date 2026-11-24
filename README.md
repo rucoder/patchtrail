@@ -252,7 +252,7 @@ Example:
 
     $ ptl status
     foo-fix-a-leak-in-foo-open  [PATCH v2] foo: fix a leak in foo_open()
-                                kernel · applied · APPLIED by A. Maintainer, 2026-11-18 (6 messages)
+                                kernel · Applied · APPLIED by A. Maintainer, 2026-11-18 (6 messages)
                                 https://lore.kernel.org/all/20261110120000.1234-1-you@example.org/
         since you read it on 2026-11-12:
           commit 0123456789ab: – → released v6.19-rc1
@@ -350,7 +350,7 @@ HTML in it is not rendered.
 A patch to the virtio specification goes to `virtio-comment@lists.linux.dev`, or to
 `virtio-dev@lists.linux.dev` when no kernel list is also a recipient. patchtrail files it under
 the project `virtio-spec`. A kernel patch for a virtio driver, copied to virtio-dev next to a
-kernel list, stays `kernel`.
+kernel list (dri-devel included), stays `kernel`.
 
 The spec has its own process: review on the list, an issue on `oasis-tcs/virtio-spec`, a vote
 request, a ballot of the TC, a merge by the editor, and a release tag. patchtrail follows it
@@ -387,7 +387,9 @@ Things to know:
 
       ptl link NAME https://github.com/oasis-tcs/virtio-spec/issues/N
 
-  Then `ptl show NAME` knows the issue and shows the reply to send.
+  The link alone does not read the issue: a fetch of the patch does. Run `ptl fetch NAME` (or
+  wait for the next scheduled fetch); then `ptl show NAME` knows the issue and shows the reply
+  to send.
 - **The ballot's result is not public.** The ballot page shows when it opened and closed, never
   how the TC voted. patchtrail says "closed" and never "passed". A release label on the issue
   means nothing about the vote: officers add it when they create the ballot.
