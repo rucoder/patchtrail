@@ -8,9 +8,15 @@ SPEC_TITLES = {"submitted": "Submitted", "reviewed": "Reviewed",
                "vote_requested": "Vote requested", "ballot": "Ballot", "merged": "Merged",
                "applied": "Applied", "released": "Released"}
 
-from patchtrail.projects.base import Project  # noqa: E402
+from patchtrail.config import Config, Paths  # noqa: E402
+from patchtrail.projects.base import Project, Trail  # noqa: E402
 from patchtrail.projects.virtio_spec.process import pick_stage, step_notes  # noqa: E402
 
-# Task 5 sets the trail.
-PROJECT = Project("virtio-spec", SPEC_STAGES, None, titles=SPEC_TITLES, pick_stage=pick_stage,
+
+def _trail(paths: Paths, cfg: Config) -> Trail:
+    from patchtrail.projects.virtio_spec.trail import VirtioSpecTrail
+    return VirtioSpecTrail(paths, cfg)
+
+
+PROJECT = Project("virtio-spec", SPEC_STAGES, _trail, titles=SPEC_TITLES, pick_stage=pick_stage,
                   step_notes=step_notes)

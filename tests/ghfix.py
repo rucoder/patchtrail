@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""A fake urlopen keyed by full URL, for the GitHub reader and anything else fetched by URL."""
+"""A fake urlopen keyed by full URL, for the GitHub reader and anything else fetched by URL
+(the spec trail's ballot pages, for one)."""
 import io
 import urllib.error
 
@@ -21,11 +22,14 @@ class FakeResponse:
 
 
 class FakeUrlopen:
-    """routes: full URL -> list of (status, headers, body_bytes), answered in order (the last
-    one repeats). Every request's URL and headers are recorded."""
+    """routes: full URL -> list of answers, given in order (the last one repeats). An answer
+    is (status, headers, body_bytes), or an exception to raise, such as a URLError for a
+    network failure. A URL not routed answers 404. Requesting a URL in `never` fails the
+    test. Every request's URL and headers are recorded."""
 
-    def __init__(self, routes):
+    def __init__(self, routes, *, never=()):
         self.routes = {u: list(a) for u, a in routes.items()}
+        self.never = set(never)
         self.urls = []
         self.headers = []
 
@@ -33,10 +37,15 @@ class FakeUrlopen:
         url = req.full_url
         self.urls.append(url)
         self.headers.append({k.lower(): v for k, v in req.header_items()})
+        if url in self.never:
+            raise AssertionError(f"requested a URL that must never be fetched: {url}")
         if url not in self.routes:
             raise urllib.error.HTTPError(url, 404, "not found", {}, io.BytesIO(b"{}"))
         answers = self.routes[url]
-        status, headers, body = answers.pop(0) if len(answers) > 1 else answers[0]
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        if isinstance(answer, BaseException):
+            raise answer
+        status, headers, body = answer
         if status >= 300:
             raise urllib.error.HTTPError(url, status, "status", headers, io.BytesIO(body))
         return FakeResponse(status, headers, body)

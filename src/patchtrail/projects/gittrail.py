@@ -16,12 +16,13 @@ TAGS = f"{REFS}/tags"
 
 class GitTrail(Trail):
     def __init__(self, paths: Paths, cfg: Config, project: str, *, repo: str, branch: str,
-                 tags: str = "v*"):
+                 tags: str | tuple[str, ...] = "v*"):
         over = cfg.projects.get(project, {})
         self.project = project
         self.url = over.get("repo", repo)
         self.branch = over.get("branch", branch)
-        self.tags = over.get("tags", tags)
+        tags = over.get("tags", tags)
+        self.tags = (tags,) if isinstance(tags, str) else tuple(tags)
         self.repo = Git(paths.git / f"{project}.git")
         self._tag_list: list[str] | None = None
 
@@ -38,7 +39,7 @@ class GitTrail(Trail):
             self.repo.no_auto_gc()
             self.repo.run("fetch", "-q", "--no-tags", self.url,
                           f"+refs/heads/{self.branch}:{UPSTREAM}",
-                          f"+refs/tags/{self.tags}:{TAGS}/{self.tags}", env=net_env())
+                          *(f"+refs/tags/{g}:{TAGS}/{g}" for g in self.tags), env=net_env())
         except (GitError, OSError) as e:
             progress.log(f"{self.project} {self.url}: {e}")
 
@@ -63,12 +64,25 @@ class GitTrail(Trail):
                 lo = mid + 1
         return tags[lo][len(TAGS) + 1:] if lo < len(tags) else None
 
+    def tags_containing(self, commit: str) -> list[str]:
+        """The fetched tags that contain the commit, without the ref prefix."""
+        if not self.repo.path.is_dir():
+            return []
+        out = self.repo.run("for-each-ref", f"--contains={commit}", "--format=%(refname)",
+                            f"{TAGS}/")
+        return [ref[len(TAGS) + 1:] for ref in out.split()]
+
     def _subjects(self, patch: PatchView) -> list[str]:
         """The subject to look for: without the `<project>: ` prefix, then with
         it (erofs-utils commits keep the prefix, some projects' do not)."""
         s = strip_subject(patch.subject)
         bare = re.sub(rf"^{re.escape(self.project)}:\s*", "", s, flags=re.I)
         return [bare] if bare == s else [bare, s]
+
+    def search(self, patch: PatchView) -> str | None:
+        """The patch's commit on the branch, by its subject and author."""
+        return next(filter(None, (search_commit(self.repo, s, patch.author, patch.posted_at,
+                                                [UPSTREAM]) for s in self._subjects(patch))), None)
 
     def evaluate(self, patch: PatchView, progress: Progress) -> TrailResult:
         result = TrailResult()
@@ -77,8 +91,7 @@ class GitTrail(Trail):
             return result
         known = [(c["sha"], c.get("subject") or "") for c in patch.commits]
         if not known:
-            sha = next(filter(None, (search_commit(self.repo, s, patch.author, patch.posted_at,
-                                                   [UPSTREAM]) for s in self._subjects(patch))), None)
+            sha = self.search(patch)
             if sha:
                 known = [(sha, "")]
                 result.commits_found.append(

@@ -86,3 +86,41 @@ def test_repo_never_gcs_on_its_own(upfix, view):                  # final review
     t.prepare([view(project="erofs-utils")], NullProgress())
     get = lambda key: Git(t.repo.path).run("config", "--local", "--get", key, ok=(0, 1)).strip()  # noqa: E731
     assert (get("gc.auto"), get("maintenance.auto")) == ("0", "false")
+
+
+def _spec_trail(url, project="virtio-spec", **kw):
+    return GitTrail(paths(), load_config(paths()), project, repo=url, branch="master", **kw)
+
+
+def test_several_tag_globs_and_tags_containing(tmp_path, view):
+    from specfix import make_spec_fixture
+    from patchtrail.projects.gittrail import TAGS
+
+    fix = make_spec_fixture(tmp_path, later=("v1.5-csd01", "v1.5-cs01"))
+    t = _spec_trail(fix.url, tags=("v*", "virtio-v*"))
+    assert t.tags_containing(fix.sha) == []                    # not fetched yet
+    t.prepare([view(project="virtio-spec")], NullProgress())
+    refs = t.repo.run("for-each-ref", "--format=%(refname)", f"{TAGS}/").split()
+    assert sorted(r.removeprefix(f"{TAGS}/") for r in refs) == [
+        "v1.3-wd02", "v1.4-cs01", "v1.4-csd01", "v1.5-cs01", "v1.5-csd01",
+        "virtio-v1.1-csd01"]
+    assert sorted(t.tags_containing(fix.sha)) == ["v1.5-cs01", "v1.5-csd01"]
+    assert sorted(t.tags_containing(fix.decoy)) == ["v1.5-cs01", "v1.5-csd01"]
+    two = _spec_trail(fix.url, "spec-two-globs", tags=("v1.4-*", "virtio-v*"))
+    two.prepare([view(project="virtio-spec")], NullProgress())
+    refs = two.repo.run("for-each-ref", "--format=%(refname)", f"{TAGS}/").split()
+    assert sorted(r.removeprefix(f"{TAGS}/") for r in refs) == [
+        "v1.4-cs01", "v1.4-csd01", "virtio-v1.1-csd01"]
+
+
+def test_search_is_public(tmp_path, view):
+    from specfix import make_spec_fixture
+
+    fix = make_spec_fixture(tmp_path)
+    t = _spec_trail(fix.url)
+    t.prepare([view(project="virtio-spec")], NullProgress())
+    v = view(project="virtio-spec", subject="[PATCH v3] virtio-gpu: add X",
+             author="c@example.org", posted_at=epoch("2026-05-30"))
+    assert t.search(v) == fix.sha
+    assert t.search(view(project="virtio-spec", subject="[PATCH v3] virtio-gpu: add X",
+                         author="someone@else.org", posted_at=epoch("2026-05-30"))) is None
