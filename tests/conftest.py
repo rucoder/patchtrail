@@ -30,6 +30,7 @@ def hermetic(tmp_path, monkeypatch):
         raise AssertionError("network in tests")
 
     monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    monkeypatch.setattr(urllib.request, "build_opener", no_network)
     yield home
     monkeypatch.undo()
     time.tzset()

@@ -1,9 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """The spec trail against the captured GitHub issues and ballot pages and a local spec
 repository. Mails mirror the real cases' relevant lines; every request goes to FakeUrlopen."""
+import email
 import email.utils
+import io
 import json
 import urllib.error
+import urllib.parse
+import urllib.request
+import urllib.response
 from pathlib import Path
 
 import pytest
@@ -33,6 +38,7 @@ SUBJECT = "[PATCH v3] virtio-gpu: add X"
 B3922 = {"id": 3922, "opens": 1778574600, "closes": 1779179400, "closed": True}
 B3929 = {"id": 3929, "opens": 1785835800, "closes": 1786440600, "closed": True}
 B3926 = {"id": 3926, "opens": 1779956100, "closes": 1780560900, "closed": True}
+REAL_BUILD_OPENER = urllib.request.build_opener     # before the hermetic fixture blocks it
 
 
 @pytest.fixture(scope="module")
@@ -387,6 +393,83 @@ def test_ballot_closed_by_date_and_fetch_failure(spec, view):
     assert r3.fragment["process"]["ballot"] == B3929
 
 
+@pytest.mark.parametrize("answer", [urllib.error.URLError("down"),
+                                    (200, {}, b"<html><body>Sign in</body></html>")],
+                         ids=["unreachable", "unreadable"])
+def test_ballot_page_failure_keeps_comments_seen(spec, view, answer):
+    # An older ballot is known; a new ballot comment arrives but its page fails: the comment
+    # count stays at the old one, so the next run reads the comments again.
+    t, _ = trail_for(spec, gh(249, ballots=[3929]))
+    (r,), _ = run(t, p249(view))
+    old = {"id": 3900, "opens": 1, "closes": 2, "closed": True}
+    prev = {**r.fragment["process"], "ballot": old, "comments_seen": 3}
+    t2, f2 = trail_for(spec, {**gh(249), BALLOT.format(3929): [answer]})
+    (r2,), log = run(t2, p249(view, prev=prev))
+    assert f2.urls == [*urls(249), BALLOT.format(3929)]
+    p2 = r2.fragment["process"]
+    assert (p2["ballot"], p2["comments_seen"]) == (old, 3)
+    assert [line for line in log.lines if line.startswith("p: ballot 3929: ")]
+    t3, f3 = trail_for(spec, gh(249, ballots=[3929]))
+    (r3,), _ = run(t3, p249(view, prev=p2))
+    assert f3.urls == [*urls(249), BALLOT.format(3929)]
+    assert (r3.fragment["process"]["ballot"], r3.fragment["process"]["comments_seen"]) == (B3929, 4)
+
+
+@pytest.mark.parametrize("location", [
+    "https://evil.example/ballot?id=3929",
+    "http://groups.oasis-open.org/higherlogic/ws/public/ballot?id=3929",
+    "https://groups.oasis-open.org/higherlogic/ws/public/ballot?id=1",
+    "/higherlogic/ws/public/ballot?id=3929&next=x",
+])
+def test_ballot_redirect_elsewhere_not_followed(spec, view, location):
+    target = urllib.parse.urljoin(BALLOT.format(3929), location)
+    moved = (302, {"Location": location}, b"")
+    t, f = trail_for(spec, {**gh(249), BALLOT.format(3929): [moved]}, never=[target])
+    (r,), log = run(t, p249(view))
+    assert f.urls == [*urls(249), BALLOT.format(3929)]
+    p = r.fragment["process"]
+    assert (p["ballot"], p["comments_seen"]) == (None, None)
+    assert "p: ballot 3929: redirected to another page, not followed" in log.lines
+
+
+def test_ballot_redirect_to_its_own_page_followed(spec, view):
+    moved = (302, {"Location": "/higherlogic/ws/public/ballot?id=3929"}, b"")
+    page = (200, {}, data("ballot-3929.html"))
+    t, f = trail_for(spec, {**gh(249), BALLOT.format(3929): [moved, page]})
+    (r,), _ = run(t, p249(view))
+    assert f.urls == [*urls(249), BALLOT.format(3929), BALLOT.format(3929)]
+    assert r.fragment["process"]["ballot"] == B3929
+    loop = {**gh(249), BALLOT.format(3929): [(301, {"Location": BALLOT.format(3929)}, b"")]}
+    t2, f2 = trail_for(spec, loop)
+    (r2,), log = run(t2, p249(view))
+    assert r2.fragment["process"]["ballot"] is None
+    assert f2.urls.count(BALLOT.format(3929)) == 3
+    assert "p: ballot 3929: too many redirects" in log.lines
+
+
+def test_default_opener_never_follows_a_redirect(monkeypatch):
+    """The opener used without an injected urlopen hands a redirect back, unfollowed."""
+    from patchtrail.projects.virtio_spec.trail import _open
+
+    seen = []
+
+    class Moved(urllib.request.BaseHandler):
+        handler_order = 100                     # before the real HTTPS handler
+
+        def https_open(self, req):
+            seen.append(req.full_url)
+            head = email.message_from_string("Location: https://evil.example/x\n\n")
+            resp = urllib.response.addinfourl(io.BytesIO(b""), head, req.full_url, 302)
+            resp.msg = "Found"
+            return resp
+
+    monkeypatch.setattr(urllib.request, "build_opener",
+                        lambda *handlers: REAL_BUILD_OPENER(Moved(), *handlers))
+    with pytest.raises(urllib.error.HTTPError) as e:
+        _open(urllib.request.Request(BALLOT.format(3929)), timeout=30)
+    assert e.value.code == 302 and seen == [BALLOT.format(3929)]
+
+
 # --- the network budget ----------------------------------------------------------
 
 LIMITED = (403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(NOW + 3600)},
@@ -417,6 +500,36 @@ def test_github_error_keeps_previous(spec, view):
     assert r2.fragment["process"] == r.fragment["process"]
     assert log.lines == ["p: GitHub: GitHub answered 502: /repos/oasis-tcs/virtio-spec/issues/249"]
     assert f2.urls == [f"{API}/249"]
+
+
+@pytest.mark.parametrize("variant", ["comments-502", "last-request-of-the-hour"])
+def test_comments_failure_keeps_previous(spec, view, variant):
+    # Before: the issue was open with no comments. Now it is closed with a ballot comment,
+    # but the comments cannot be read: nothing of the new answer is taken.
+    empty = gh(249, issue=issue_json(249, comments=0), comments=b"[]")
+    t, _ = trail_for(spec, empty)
+    (r,), _ = run(t, p249(view))
+    prev = r.fragment["process"]
+    assert (prev["issue_state"], prev["ballot"], prev["comments_seen"]) == ("open", None, 0)
+    closed = issue_json(249, state="closed", closed_by={"login": "paravmellanox"})
+    if variant == "comments-502":
+        issue_head, comments = {}, [(502, {}, b"bad gateway")]
+    else:
+        issue_head = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(NOW + 3600)}
+        comments = [(200, {}, data("issue-249-comments.json"))]
+    f = FakeUrlopen({f"{API}/249": [(200, issue_head, closed)],
+                     f"{API}/249/comments?per_page=100": comments})
+    t2, _ = trail_for(spec, f=f)
+    (r2,), log = run(t2, p249(view, prev=prev))
+    assert r2.fragment["process"] == prev
+    assert r2.fragment["hint"] == r.fragment["hint"]
+    if variant == "comments-502":
+        assert f.urls == urls(249)
+        assert log.lines == ["p: GitHub: GitHub answered 502: "
+                             "/repos/oasis-tcs/virtio-spec/issues/249/comments"]
+    else:
+        assert f.urls == [f"{API}/249"]                  # the reader refuses the second
+        assert log.lines == [f"GitHub rate limit: resets at {render.day_time(NOW + 3600)}"]
 
 
 def test_not_asked_again_when_closed_and_applied(spec, view):

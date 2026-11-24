@@ -4,11 +4,14 @@ the commit on the spec repository's master, turned into the `process` record.
 
 It requests nothing but GET .../issues/<n> and .../issues/<n>/comments on api.github.com,
 through the GitHub reader (the only holder of the token), and ballot pages whose URL fully
-matches signals.BALLOT_URL. A failure keeps what the previous record knew."""
+matches signals.BALLOT_URL, following a redirect only to the same ballot's page. A failure
+keeps what the previous record knew."""
 
 import http.client
 import re
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 
 from patchtrail import __version__, render
@@ -26,6 +29,24 @@ ISSUE_URL = "https://github.com/oasis-tcs/virtio-spec/issues/{}"
 BALLOT_PAGE = "https://groups.oasis-open.org/higherlogic/ws/public/ballot?id={}"
 # What the record keeps from the issue itself.
 _ISSUE_FIELDS = ("issue_state", "closed_by", "label", "body_names_latest", "body_names_version")
+_REDIRECTS = (301, 302, 303, 307, 308)
+_MAX_REQUESTS = 3           # per ballot page, redirects included
+
+
+class _Refused(Exception):
+    """A ballot page redirected where the trail does not go."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: the 3xx comes back as an HTTPError, for _page to judge."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open(req: urllib.request.Request, timeout: float):
+    """urlopen without redirects, for ballot pages."""
+    return urllib.request.build_opener(_NoRedirect()).open(req, timeout=timeout)
 
 
 def _keep_issue(issue: dict) -> dict:
@@ -105,50 +126,58 @@ class VirtioSpecTrail(Trail):
         seen, ballot = same.get("comments_seen"), same.get("ballot")
         if same.get("issue_state") == "closed" and same.get("stage_floor") in ("applied",
                                                                               "released"):
-            return fields, seen, self._ballot(patch, n, [], ballot, progress, now)
+            return fields, seen, self._ballot(patch, n, [], ballot, progress, now)[0]
         if self._limited:
             return fields, seen, ballot
+        # Nothing of GitHub's answers is taken unless both requests that are needed
+        # succeed: half an answer could say "closed without a ballot" while one exists.
         try:
             got = self.github.get(f"{ISSUES}/{n}", _keep_issue)
-            latest, version = signals.body_revision(got["lore_msgids"], patch, self.mine)
-            fields = {"issue_state": got["state"], "closed_by": got["closed_by"],
-                      "label": got["labels"][-1] if got["labels"] else None,
-                      "body_names_latest": latest, "body_names_version": version}
             urls: list[str] = []
             if ballot is None or got["comments"] != seen:
                 urls = self.github.get(f"{ISSUES}/{n}/comments", _keep_ballots, paginate=True)
-                seen = got["comments"]
-        except GitHubLimited as e:      # the previous count and ballot, no ballot page
+        except GitHubLimited as e:
             self._limited = True
             progress.log(f"GitHub rate limit: resets at {render.day_time(e.reset_at)}")
             return fields, seen, ballot
         except GitHubError as e:
             progress.log(f"{patch.name}: GitHub: {e}")
             return fields, seen, ballot
-        return fields, seen, self._ballot(patch, n, urls, ballot, progress, now)
+        latest, version = signals.body_revision(got["lore_msgids"], patch, self.mine)
+        fields = {"issue_state": got["state"], "closed_by": got["closed_by"],
+                  "label": got["labels"][-1] if got["labels"] else None,
+                  "body_names_latest": latest, "body_names_version": version}
+        new_ballot, read = self._ballot(patch, n, urls, ballot, progress, now)
+        # A ballot page that failed leaves the count where it was, so the next run reads
+        # the comments again and finds the ballot's URL.
+        return fields, got["comments"] if read else seen, new_ballot
 
     def _ballot(self, patch: PatchView, n: int, urls: list[str], prev: dict | None,
-                progress: Progress, now: int) -> dict | None:
+                progress: Progress, now: int) -> tuple[dict | None, bool]:
         """The ballot of the newest URL that fully matches BALLOT_URL, else the previous
-        one. Its page is read while the ballot is new or was open; a page that cannot be
-        fetched or read, or that names another issue, leaves the previous ballot."""
+        one, and False when its page was needed but could not be fetched or read. The page
+        is read while the ballot is new or was open; a page that fails, or that names
+        another issue, leaves the previous ballot."""
         ids = [int(m.group(1)) for url in urls if (m := signals.BALLOT_URL.fullmatch(url))]
         bid = ids[-1] if ids else (prev or {}).get("id")
         if bid is None:
-            return prev
+            return prev, True
         if prev and prev.get("id") == bid and prev.get("closed"):
-            return prev
+            return prev, True
         try:
-            page = signals.parse_ballot(self._page(BALLOT_PAGE.format(bid)))
+            page = signals.parse_ballot(self._page(bid))
+        except _Refused as e:
+            progress.log(f"{patch.name}: ballot {bid}: {e}")
+            return prev, False
         except (OSError, http.client.HTTPException) as e:
             progress.log(f"{patch.name}: ballot {bid}: cannot fetch the page: {type(e).__name__}")
-            return prev
+            return prev, False
         if page is None or page["issue"] is None:
             progress.log(f"{patch.name}: ballot {bid}: cannot read the page")
-            return prev
+            return prev, False
         if page["issue"] != n:
             progress.log(f"{patch.name}: ballot {bid} is for issue #{page['issue']}, not #{n}")
-            return prev
+            return prev, True
         old = prev if prev and prev.get("id") == bid else {}
         if page["opens"] is None or page["closes"] is None:
             progress.log(f"{patch.name}: ballot {bid}: cannot read its dates")
@@ -157,13 +186,27 @@ class VirtioSpecTrail(Trail):
         # Read once more after the closing date, then no more: closed by the page's
         # "Ballot has closed." or by the date.
         closed = page["closed"] or (closes is not None and now >= closes)
-        return {"id": bid, "opens": opens, "closes": closes, "closed": closed}
+        return {"id": bid, "opens": opens, "closes": closes, "closed": closed}, True
 
-    def _page(self, url: str) -> str:
-        req = urllib.request.Request(url, headers={"User-Agent": f"patchtrail/{__version__}"})
-        opener = self.urlopen or urllib.request.urlopen
-        with opener(req, timeout=30) as r:
-            return r.read().decode("utf-8", "replace")
+    def _page(self, bid: int) -> str:
+        """The text of ballot bid's page. A redirect is followed only when it leads to
+        this ballot's page again (BALLOT_URL, same id); any other raises _Refused."""
+        opener = self.urlopen or _open
+        url = BALLOT_PAGE.format(bid)
+        for _ in range(_MAX_REQUESTS):
+            req = urllib.request.Request(url, headers={"User-Agent": f"patchtrail/{__version__}"})
+            try:
+                with opener(req, timeout=30) as r:
+                    return r.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                if e.code not in _REDIRECTS:
+                    raise
+                url = urllib.parse.urljoin(url, (e.headers or {}).get("Location") or "")
+                e.close()
+            hit = signals.BALLOT_URL.fullmatch(url)
+            if not hit or int(hit.group(1)) != bid:
+                raise _Refused("redirected to another page, not followed")
+        raise _Refused("too many redirects")
 
     # --- the spec repository --------------------------------------------------
 
