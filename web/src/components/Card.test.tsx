@@ -35,7 +35,14 @@ describe("Card", () => {
     expect(cls("grub")).toContain(" g");
     expect(cls("erofs-utils")).toContain(" e");
     expect(cls("liburing")).toContain(" l");
+    expect(cls("virtio-spec")).toContain(" v");
     expect(cls("other")).toBe("chip ");
+  });
+  it("shows the process hint, only when there is one", () => {
+    const { container, unmount } = show(card("a", { process_hint: "waiting for the TC" }));
+    expect(container.querySelector(".hint")!.textContent).toBe("waiting for the TC");
+    unmount();
+    expect(show(card("a")).container.querySelector(".hint")).toBeNull();
   });
   it("shows your turn in red and the standing text", () => {
     show(card("a", { your_turn: true, standing: { kind: "x", who: "", since: 0, text: "2 days" } }));

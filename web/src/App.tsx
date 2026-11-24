@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { act, getPatches, getStatus } from "./api";
+import { act, getPatches, getProjects, getStatus } from "./api";
 import { AppContext, type AppState } from "./app-context";
 import { Board } from "./components/Board";
 import { Panel } from "./components/Panel";
 import { TopBar } from "./components/TopBar";
 import { defaultFilters, visible, type Filters } from "./lib/filters";
+import { useLaneOrder } from "./lib/useLaneOrder";
 import { loadPanelHeight, savePanelHeight } from "./lib/panel";
 import { parseRoute, routePath, type Route } from "./lib/route";
-import type { Card, Status } from "./types";
+import type { Card, ProjectT, Status } from "./types";
 
 export const POLL_BUSY_MS = 2000; // while a fetch is running or starting
 export const POLL_IDLE_MS = 30000;
@@ -17,6 +18,7 @@ export const POLL_IDLE_MS = 30000;
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [patches, setPatches] = useState<Card[]>([]);
+  const [projects, setProjects] = useState<ProjectT[]>([]);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [route, setRoute] = useState<Route>(() => parseRoute(location.pathname));
 
@@ -51,6 +53,26 @@ export function App() {
       setConnError(e instanceof Error ? e.message : String(e));
     }
   }, []);
+
+  const asked = useRef(new Set<string>()); // unknown projects the server was already asked about
+  const loadProjects = useCallback(async () => {
+    try {
+      setProjects((await getProjects()).projects);
+    } catch (e) {
+      setConnError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+  useEffect(() => {
+    void loadProjects();
+  }, [loadProjects]);
+  useEffect(() => {
+    // a card names a project the list lacks: load the list again, once per such project
+    const known = new Set(projects.map((p) => p.name));
+    const unknown = patches.map((c) => c.project).filter((p) => !known.has(p) && !asked.current.has(p));
+    if (unknown.length === 0) return;
+    unknown.forEach((p) => asked.current.add(p));
+    void loadProjects();
+  }, [patches, projects, loadProjects]);
 
   const busy = !!status?.running || !!status?.starting;
   useEffect(() => {
@@ -100,6 +122,8 @@ export function App() {
   );
   const shown = useMemo(() => visible(patches, filters), [patches, filters]);
 
+  const order = useLaneOrder(shown, filters);
+
   return (
     <AppContext.Provider value={state}>
       <div className="pt" style={{ "--panel-h": route.name ? `${panelH + 6}px` : "0px" } as CSSProperties}>
@@ -117,7 +141,7 @@ export function App() {
             navigate({ name, tab: "overview" });
           }}
         />
-        <Board cards={shown} />
+        <Board cards={shown} projects={projects} order={order} />
         <Panel height={panelH} onResize={setPanelH} onResizeEnd={(h) => { setPanelH(h); savePanelHeight(h); }} />
       </div>
     </AppContext.Provider>

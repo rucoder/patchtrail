@@ -7,11 +7,12 @@ import { card, detail, run, status } from "./fixtures";
 import type { Status } from "./types";
 
 vi.mock("./api", async (orig) => ({
-  ...(await orig<typeof import("./api")>()), getStatus: vi.fn(), getPatches: vi.fn(),
+  ...(await orig<typeof import("./api")>()), getStatus: vi.fn(), getPatches: vi.fn(), getProjects: vi.fn(),
   fetchNow: vi.fn(), getRunLog: vi.fn(), act: vi.fn(), getPatch: vi.fn(),
 }));
 const getStatus = vi.mocked(api.getStatus);
 const getPatches = vi.mocked(api.getPatches);
+const getProjects = vi.mocked(api.getProjects);
 
 async function flush() {
   await act(async () => {});
@@ -26,6 +27,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   getStatus.mockReset();
   getPatches.mockReset();
+  getProjects.mockReset();
+  getProjects.mockResolvedValue({ projects: [{ name: "kernel", stages: [{ id: "submitted", title: "Submitted" }], process: null }] });
   getStatus.mockResolvedValue(status());
   getPatches.mockResolvedValue({ patches: [card("a", { unread: true })] });
   history.replaceState(null, "", "/");
@@ -33,6 +36,17 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("App", () => {
+  it("fetches /api/projects once on start, and again for an unknown project", async () => {
+    render(<App />);
+    await flush();
+    expect(getProjects).toHaveBeenCalledTimes(1); // "kernel" is known
+    getPatches.mockResolvedValue({ patches: [card("a"), card("n", { project: "virtio-spec" })] });
+    await advance(30_000);
+    expect(getProjects).toHaveBeenCalledTimes(2);
+    await advance(30_000); // still unknown to the server: no loop
+    expect(getProjects).toHaveBeenCalledTimes(2);
+  });
+
   it("loads status and patches and shows the counts", async () => {
     render(<App />);
     await flush();

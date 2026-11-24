@@ -2,7 +2,7 @@
 import type { KeyboardEvent } from "react";
 import type { Card as CardT } from "../types";
 
-const CHIP: Record<string, string> = { kernel: "k", qemu: "q", grub: "g", "erofs-utils": "e", liburing: "l" };
+const CHIP: Record<string, string> = { kernel: "k", qemu: "q", grub: "g", "erofs-utils": "e", liburing: "l", "virtio-spec": "v" };
 export const chipClass = (project: string) => CHIP[project.toLowerCase()] ?? "";
 
 type Props = { card: CardT; selected: boolean; onSelect: (name: string) => void };
@@ -23,6 +23,7 @@ export function Card({ card: c, selected, onSelect }: Props) {
       {badge !== null && <> <span className="badge">{badge}</span></>}
       {c.relation === "following" && <> <span className="muted following">following</span></>}
       <div className="t">{c.name}</div>
+      {c.process_hint !== null && <div className="muted hint">{c.process_hint}</div>}
       <div className="standing">
         {c.your_turn && <span className="turn">your turn</span>}
         {c.your_turn && c.standing.text && " "}

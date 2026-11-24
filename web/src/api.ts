@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type {
-  Action, AddBody, AddResult, Card, Detail, MailGroup, RunLogLine, Status,
+  Action, AddBody, AddResult, Card, Detail, MailGroup, ProjectT, RunLogLine, Status,
 } from "./types";
 
 export class ApiError extends Error {
@@ -37,6 +37,7 @@ export const fetchNow = () => call<Status>("POST", "/api/fetch", {});
 export const getRunLog = (id: number, after: number) =>
   call<{ lines: RunLogLine[] }>("GET", `/api/runs/${id}/log?after=${after}`);
 export const getPatches = () => call<{ patches: Card[] }>("GET", "/api/patches");
+export const getProjects = () => call<{ projects: ProjectT[] }>("GET", "/api/projects");
 export const getPatch = (name: string) => call<Detail>("GET", `/api/patches/${enc(name)}`);
 export const getMails = (name: string) =>
   call<{ groups: MailGroup[] }>("GET", `/api/patches/${enc(name)}/mails`);

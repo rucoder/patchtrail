@@ -25,6 +25,7 @@ html, body { margin: 0; background: var(--bg-secondary); }
 .pt .g { background: rgba(142,78,198,.16); color: #9d5bd2; }
 .pt .e { background: rgba(18,165,148,.16); color: #12a594; }
 .pt .l { background: rgba(62,99,221,.16); color: #4c6fe8; }
+.pt .v { background: rgba(48,164,108,.16); color: #30a46c; }
 .pt .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
 .pt .turn { color: var(--error); font-weight: 600; }
 .pt .ok { color: var(--success); font-weight: 600; }
@@ -36,7 +37,13 @@ html, body { margin: 0; background: var(--bg-secondary); }
 .pt .bar .sp { flex: 1; }
 .pt .btn { border: 1px solid var(--border); background: var(--bg-secondary); border-radius: 6px; padding: 1px 8px; font-size: 12px; color: var(--text-primary); white-space: nowrap; display: inline-block; }
 .pt .btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-.pt .board { display: grid; grid-template-columns: repeat(6, minmax(125px, 1fr)); gap: 8px; padding: 10px; }
+.pt .board { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+.pt .lane > .lane-h { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit;
+  font-weight: 700; color: var(--text-primary); cursor: pointer; padding: 2px 4px 6px; }
+.pt .lane > .lane-h::before { content: "\25be\00a0"; }
+.pt .lane > .lane-h[aria-expanded=false]::before { content: "\25b8\00a0"; }
+.pt .lane .cols { display: flex; gap: 8px; overflow-x: auto; }
+.pt .lane .cols > .col { flex: 1 0 150px; min-width: 150px; }
 .pt .col { background: var(--bg-primary); border-radius: 8px; padding: 6px; height: 230px; overflow: hidden; position: relative; }
 .pt .col > .h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); padding: 2px 4px 6px; }
 .pt .crd { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; margin-bottom: 6px; font-size: 12px; }
@@ -118,6 +125,7 @@ html, body { margin: 0; background: var(--bg-secondary); }
 .pt .crd.idle { opacity: .6; }
 .pt .crd .standing { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt .crd .links { font-size: 11px; }
+.pt .crd .hint { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt .crd .following { font-size: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; }
 .pt button.more { display: block; width: 100%; border: 0; background: none; font: inherit; font-size: 11px;
   color: var(--text-secondary); cursor: pointer; padding: 4px; text-align: center; }

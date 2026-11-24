@@ -52,6 +52,34 @@ export type Card = {
   last_activity: number; // newest mail date, 0 if none
   version: number; // newest series revision's version, 1 if none
   fetched: boolean; // has a snapshot
+  changed_at: number | null; // newest snapshot's taken_at
+  process_hint: string | null; // the hint, when the state has a process
+};
+
+export type ProjectT = {
+  name: string;
+  stages: { id: string; title: string }[];
+  process: "shipped" | "user" | null;
+};
+
+export type ProcessT = {
+  issue: number | null;
+  issue_url: string | null;
+  issue_state: "open" | "closed" | null;
+  closed_by: string | null;
+  label: string | null;
+  vote_requested: boolean;
+  ballot: { id: number; url: string; opens: number | null; closes: number | null; closed: boolean } | null;
+  draft_tag: string | null;
+  turn: "you" | "tc" | "editor" | null;
+  warning: string | null;
+  texts: {
+    issue_title: string | null;
+    issue_body: string | null;
+    issue_form_url: string | null;
+    reply_to: string;
+    reply_text: string;
+  } | null;
 };
 
 export type ChangeT = { field: string; text: string; flags: boolean };
@@ -112,6 +140,7 @@ export type Detail = Card & {
     snippet: string;
     new: boolean;
   }[]; // overview summary, tree order
+  process: ProcessT | null;
 };
 
 export type Mail = {
