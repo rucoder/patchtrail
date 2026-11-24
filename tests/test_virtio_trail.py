@@ -532,6 +532,54 @@ def test_comments_failure_keeps_previous(spec, view, variant):
         assert log.lines == [f"GitHub rate limit: resets at {render.day_time(NOW + 3600)}"]
 
 
+def _reworded(html: bytes) -> bytes:
+    """Ballot 3929's page after OASIS changed its wording: no title or dates ptl can read."""
+    for old, new in ((b"Resolve Issue #249:", b"Resolve issue 249 -"),
+                     (b"Opening Date", b"Opens"), (b"Closing Date", b"Closes")):
+        html = html.replace(old, new)
+    return html
+
+
+@pytest.mark.parametrize("answer", [(500, {}, b"server error"),
+                                    (200, {}, _reworded(data("ballot-3929.html")))],
+                         ids=["page-500", "page-reworded"])
+def test_ballot_page_failure_keeps_previous_issue(spec, view, answer):
+    # Before: #249 open, no comments. Now it is closed with no release label and has a
+    # ballot comment, but the ballot's page cannot be read: the record stays the previous
+    # one, and nothing says "closed without a ballot".
+    empty = gh(249, issue=issue_json(249, comments=0), comments=b"[]")
+    t, _ = trail_for(spec, empty)
+    (r,), _ = run(t, p249(view))
+    prev = r.fragment["process"]
+    assert (prev["issue_state"], prev["ballot"], prev["comments_seen"]) == ("open", None, 0)
+    closed = issue_json(249, state="closed", closed_by={"login": "paravmellanox"}, labels=[])
+    t2, f2 = trail_for(spec, {**gh(249, issue=closed), BALLOT.format(3929): [answer]})
+    (r2,), log = run(t2, p249(view, prev=prev))
+    assert f2.urls == [*urls(249), BALLOT.format(3929)]
+    assert r2.fragment["process"] == prev
+    assert r2.fragment["hint"] == r.fragment["hint"]
+    assert "without a ballot" not in json.dumps(r2.fragment)
+    assert [line for line in log.lines if line.startswith("p: ballot 3929: ")]
+
+
+def test_ballot_dates_unknown(spec, view):
+    # The title still names #249 but the dates cannot be read: the ballot is known, its
+    # dates are not, and no hint shows a made-up date.
+    html = data("ballot-3929.html").replace(b"Opening Date", b"Opens").replace(
+        b"Closing Date", b"Closes").replace(b"Ballot has closed.", b"")
+    t, _ = trail_for(spec, {**gh(249), BALLOT.format(3929): [(200, {}, html)]})
+    (r,), log = run(t, p249(view))
+    p = r.fragment["process"]
+    assert p["ballot"] == {"id": 3929, "opens": None, "closes": None, "closed": False}
+    assert r.fragment["hint"] == "ballot open, dates unknown"
+    assert "p: ballot 3929: cannot read its dates" in log.lines
+    closed = issue_json(249, state="closed", closed_by={"login": "paravmellanox"}, labels=[])
+    t2, _ = trail_for(spec, {**gh(249, issue=closed), BALLOT.format(3929): [(200, {}, html)]})
+    (r2,), _ = run(t2, p249(view))
+    assert r2.fragment["hint"] == ("issue #249 closed by paravmellanox after ballot 3929, "
+                                   "with no release label: read the issue")
+
+
 def test_not_asked_again_when_closed_and_applied(spec, view):
     t, _ = trail_for(spec, gh(246, ballots=[3922]))
     (r,), _ = run(t, patch(view, 246))
@@ -568,6 +616,26 @@ def test_token_only_to_github(spec, view):
     ballot = sent[BALLOT.format(3922)]
     assert "authorization" not in ballot and ballot["user-agent"] == f"patchtrail/{__version__}"
     assert "t0ken" not in json.dumps(r.fragment) + "".join(log.lines)
+
+
+def test_token_with_newline_never_logged(spec, view):
+    # A token with a line break, set without the config's check: http.client refuses the
+    # header and says its value; the trail's log and record never do.
+    cfg = load_config(paths())
+    cfg.projects["virtio-spec"] = {"repo": spec.url}
+    cfg.github_token = "ghp_SECRET\n"
+
+    def strict(req, timeout=None):
+        for _, v in req.header_items():
+            if "\n" in v:
+                raise ValueError(f"Invalid header value {v.encode()!r}")
+        raise AssertionError("not reached")
+
+    t = VirtioSpecTrail(paths(), cfg, urlopen=strict, now=lambda: NOW)
+    (r,), log = run(t, p249(view))
+    assert log.lines == ["p: GitHub: GitHub request failed: "
+                         "/repos/oasis-tcs/virtio-spec/issues/249: ValueError"]
+    assert "SECRET" not in json.dumps(r.fragment) + "".join(log.lines)
 
 
 def test_factory_defaults_and_overrides():
@@ -668,3 +736,34 @@ def test_other_projects_unchanged_by_full_run(spec, conn):
     state = snapshot.latest(conn, rows["kernel"])[2]
     assert "process" not in state and state["hint"] == "a fixed hint"
     assert "process" in snapshot.latest(conn, rows["virtio-spec"])[2]
+
+
+def test_add_then_full_fetch_marks_nothing_unread(spec, conn):
+    # `ptl add` on a spec patch still in review: the lore-only run records the first
+    # snapshot, read; the first full fetch adds a process record whose flagged fields are
+    # all empty. Nothing is unread and nothing shows as a change.
+    from patchtrail import actions
+
+    p, cfg = _setup(spec)
+    cfg.addresses = ["me@example.org"]
+    when = email.utils.formatdate(NOW - 86400)
+    threads = {"addr1@example.org": [make_mail(
+        "addr1@example.org", frm="Me <me@example.org>", subject=SUBJECT,
+        to="virtio-comment@lists.linux.dev", date=when, body="Add X.\n---\n")]}
+    row, _ = actions.register(conn, name="p", msgid="addr1@example.org", now=NOW - 60)
+    conn.commit()
+    source = FakeSource(threads, [])
+    run_fetch(p, cfg, "cli", source=source, trails={}, search=lambda *a, **k: [],
+              now=lambda: NOW, patch_names=["p"], discover_new=False, lore_only=True)
+    first = snapshot.latest(conn, row["id"])
+    assert first is not None and "process" not in first[2]
+    assert not snapshot.unread(conn, row["id"])
+    f = FakeUrlopen({})
+    trail = VirtioSpecTrail(p, cfg, urlopen=f, now=lambda: NOW)
+    run_fetch(p, cfg, "schedule", source=source, trails={"virtio-spec": trail},
+              search=lambda *a, **k: [], now=lambda: NOW + 60)
+    state = snapshot.latest(conn, row["id"])[2]
+    assert state["process"]["issue"] is None and state["process"]["turn"] is None
+    assert f.urls == []
+    assert not snapshot.unread(conn, row["id"])
+    assert snapshot.since_read(conn, row["id"])[1] == []

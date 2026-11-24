@@ -4,6 +4,7 @@ import dataclasses
 import email.utils
 import os
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -54,6 +55,18 @@ class Config:
     projects: dict[str, dict] = field(default_factory=dict)
 
 
+def _token(value) -> str | None:
+    """The GitHub token, stripped; None when unset or when it cannot go in a header (any
+    space, control or non-ASCII character). The warning never shows the value."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    token = value.strip()
+    if not all("!" <= c <= "~" for c in token):
+        print("ptl: github_token in config.toml is not a valid token: ignored", file=sys.stderr)
+        return None
+    return token
+
+
 def load_config(p: Paths) -> Config:
     try:
         data = tomllib.loads(p.config.read_text())
@@ -69,8 +82,7 @@ def load_config(p: Paths) -> Config:
         idle_days=data.get("idle_days", Config.idle_days),
         seed=data.get("seed"),
         hosts=[str(h) for h in data.get("hosts", [])],
-        github_token=(data.get("github_token")
-                      if isinstance(data.get("github_token"), str) else None),
+        github_token=_token(data.get("github_token")),
         kernel=kernel,
         projects=dict(data.get("projects", {})),
     )

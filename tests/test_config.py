@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+import pytest
+
 from patchtrail.cli import main
 from patchtrail.config import load_config, my_addresses, paths
 
@@ -65,3 +67,23 @@ def test_github_token(tmp_path):
     assert load_config(p).github_token == "abc"
     p.config.write_text("github_token = 5\n")
     assert load_config(p).github_token is None
+
+
+@pytest.mark.parametrize("raw,want", [
+    ('"  ghp_SECRET\\n"', "ghp_SECRET"),            # stripped
+    ('""', None), ('"  "', None),                   # empty: unset, no warning
+    ('"ghp_SE CRET"', None), ('"ghp_SE\\nCRET"', None), ('"ghp_SE\\rCRET"', None),
+    ('"ghp_SE\\u0000CRET"', None), ('"ghp_SE\\tCRET"', None), ('"ghp_SÉCRET"', None),
+])
+def test_github_token_cleaned(capsys, raw, want):
+    # A token that cannot go in a header is ignored, with a warning that never shows it.
+    p = paths()
+    p.config.parent.mkdir(parents=True, exist_ok=True)
+    p.config.write_text(f"github_token = {raw}\n")
+    assert load_config(p).github_token == want
+    err = capsys.readouterr().err
+    assert "SE" not in err and "CRET" not in err
+    if want is None and raw.strip('"').strip():
+        assert err == "ptl: github_token in config.toml is not a valid token: ignored\n"
+    else:
+        assert err == ""

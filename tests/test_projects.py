@@ -19,6 +19,14 @@ from patchtrail.projects import STAGES, detect_project, get_project, registered
     (("virtio-comment@lists.linux.dev", "virtualization@lists.linux.dev"), "[PATCH] x",
      "virtio-spec"),
     (("linux-cxl@lists.linux.dev",), "[PATCH] x", "kernel"),
+    # §8.1: a kernel virtio driver patch copied to dri-devel and virtio-dev stays kernel.
+    (("dri-devel@lists.freedesktop.org", "virtio-dev@lists.linux.dev"), "[PATCH] drm/virtio: x",
+     "kernel"),
+    (("virtio-dev@lists.linux.dev", "DRI-devel@lists.freedesktop.org"), "[PATCH] x", "kernel"),
+    # The general kernel rule is unchanged: freedesktop lists alone are no kernel list.
+    (("dri-devel@lists.freedesktop.org",), "[PATCH] drm: x", "dri-devel"),
+    (("virtio-comment@lists.linux.dev", "dri-devel@lists.freedesktop.org"), "[PATCH] x",
+     "virtio-spec"),
 ])
 def test_detect(lists, subject, want):
     assert detect_project(lists, subject) == want

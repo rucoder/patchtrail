@@ -45,6 +45,8 @@ _EROFS = "linux-erofs@lists.ozlabs.org"
 _VIRTIO_COMMENT = "virtio-comment@lists.linux.dev"
 _VIRTIO_DEV = "virtio-dev@lists.linux.dev"
 _KERNEL_DOMAINS = ("@vger.kernel.org", "@lists.infradead.org", "@lists.linux.dev")
+# Lists that make virtio-dev a kernel driver's copy (§8.1): dri-devel too, for virtio-gpu.
+_NOT_SPEC_DOMAINS = (*_KERNEL_DOMAINS, "@lists.freedesktop.org")
 
 
 def registered() -> list[str]:
@@ -68,7 +70,7 @@ def detect_project(to_cc: tuple[str, ...], subject: str) -> str:
     if _VIRTIO_COMMENT in addrs:
         return "virtio-spec"
     if _VIRTIO_DEV in addrs and not any(
-            a.endswith(_KERNEL_DOMAINS) and a != _VIRTIO_DEV for a in addrs):
+            a.endswith(_NOT_SPEC_DOMAINS) and a != _VIRTIO_DEV for a in addrs):
         return "virtio-spec"
     if any(a.endswith(_KERNEL_DOMAINS) for a in addrs) or _EROFS in addrs:
         return "kernel"

@@ -59,6 +59,29 @@ def test_closed_no_ballot():
           "vote_requested", "you", "issue #7 closed without a ballot by bob: read the issue")
 
 
+def test_closed_by_unknown():
+    # GitHub's closed_by can be null: the hint says "someone", never "None".
+    check(facts(issue=7, issue_state="closed"), "closed_no_ballot", "vote_requested", "you",
+          "issue #7 closed without a ballot by someone: read the issue")
+    check(facts(issue=7, issue_state="closed", ballot=BALLOT), "closed_ballot_no_label",
+          "ballot", "you",
+          "issue #7 closed by someone after ballot 3922, with no release label: read the issue")
+
+
+def test_ballot_dates_unknown():
+    # A ballot whose page gave no dates says so, never a date of its own.
+    unknown = {"id": 3950, "opens": None, "closes": None, "closed": False}
+    check(facts(issue=7, issue_state="open", ballot=unknown), "ballot_open", "ballot", "tc",
+          "ballot open, dates unknown")
+    check(facts(issue=7, issue_state="open", ballot={**unknown, "closed": True}),
+          "ballot_closed", "ballot", "editor",
+          "ballot closed, dates unknown; the result is not public. The editor merges in batches")
+    assert step_notes({"process": {"ballot": {**unknown, "closed": True}}})["ballot"] == \
+        "ballot 3950, dates unknown, closed"
+    assert step_notes({"process": {"ballot": {**unknown, "opens": NOW}}})["ballot"] == \
+        "ballot 3950, dates unknown"
+
+
 def test_ballot_closed():
     check(facts(issue=7, issue_state="open", ballot=BALLOT), "ballot_closed", "ballot", "editor",
           f"ballot closed {render.day(BALLOT['closes'])}; the result is not public. "

@@ -60,6 +60,7 @@ class GitHub:
             req.add_unredirected_header("Authorization", f"Bearer {self._token}")
         opener = self._urlopen or urllib.request.urlopen
         self.requests += 1
+        failed = None
         try:
             with opener(req, timeout=self.timeout) as r:
                 status, hdrs, body = r.status, r.headers, r.read()
@@ -69,8 +70,15 @@ class GitHub:
                 body = e.read()
             except Exception:
                 body = b""
-        except (urllib.error.URLError, OSError) as e:
-            raise GitHubError(f"GitHub request failed: {path}: {type(e).__name__}") from None
+        except AssertionError:
+            raise               # a bug or a test's tripwire, not a failed request
+        except Exception as e:
+            # Only the type: a message can quote a header, the token's included
+            # (http.client's "Invalid header value b'Bearer ...'").
+            failed = type(e).__name__
+        if failed:
+            # Raised here, not in the handler, so the original is not even its context.
+            raise GitHubError(f"GitHub request failed: {path}: {failed}")
         remaining = hdrs.get("X-RateLimit-Remaining")
         try:
             reset = int(hdrs.get("X-RateLimit-Reset") or self._now() + 3600)

@@ -22,6 +22,8 @@ def line(conn, field, old, new, state=None):
     ("label", None, "virtio-v1.4-cs01", None, "label virtio-v1.4-cs01"),
     ("ballot", None, {"id": 4, "opens": epoch("2026-11-01"), "closes": epoch("2026-11-08"),
                       "closed": False}, None, "ballot 4 created: 2026-11-01 to 2026-11-08"),
+    ("ballot", None, {"id": 4, "opens": None, "closes": None, "closed": False}, None,
+     "ballot 4 created: dates unknown"),
     ("ballot", {"id": 4, "closed": False}, {"id": 4, "closed": True}, None, "ballot closed"),
     ("vote_requested", False, True, None, "vote requested (Fixes: reply sent)"),
     ("body_names_latest", False, True, None, "issue description links the latest revision"),
@@ -69,3 +71,11 @@ def test_spec_lines_texts():
     assert out[1:] == ["    issue to open:", "      T", "      b1", "      b2", "    form: http://f",
                        "    reply to <a@x>:", "      Fixes: x", "      y"]
     assert len(render.spec_lines(st, texts=False)) == 1
+
+
+def test_spec_lines_ballot_dates_unknown():
+    unknown = {"id": 4, "opens": None, "closes": None, "closed": False}
+    assert render.spec_lines(spec_state(ballot=unknown), texts=False)[0].endswith(
+        "ballot 4 open, dates unknown")
+    assert render.spec_lines(spec_state(ballot={**unknown, "closed": True}),
+                             texts=False)[0].endswith("ballot 4 closed, dates unknown")

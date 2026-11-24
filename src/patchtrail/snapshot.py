@@ -65,8 +65,16 @@ def compose_state(*, project: Project, standing: Standing, mails: list[MailInfo]
     return state
 
 
+def _process_view(state: dict) -> dict:
+    """The flagged fields of the state's process record. A state without one reads as an
+    empty record, and vote_requested None as False, so they compare equal (§8.7)."""
+    p = state.get("process") or {}
+    return {k: bool(p.get(k)) if k == "vote_requested" else p.get(k) for k in PROCESS_FLAGS}
+
+
 def flag_view(state: dict) -> dict:
-    view = {
+    """What unread compares. Only a comparison view: the stored state is left as it is."""
+    return {
         "stage": state["stage"],
         "closed": state["closed"],
         "standing": [state["standing"]["kind"], state["standing"]["who"]],
@@ -77,10 +85,8 @@ def flag_view(state: dict) -> dict:
         "branches": {s: {sha: [e["state"], e.get("tag")] for sha, e in per.items()}
                      for s, per in state["branches"].items()},
         "failed": sorted(state["failed"]),
+        "process": _process_view(state),
     }
-    if "process" in state:
-        view["process"] = {k: state["process"].get(k) for k in PROCESS_FLAGS}
-    return view
 
 
 def _dump(state: dict) -> str:
@@ -166,11 +172,9 @@ def changes(old: dict | None, new: dict) -> list[Change]:
         if eo != en:
             out.append(Change(f"failed:{series}", eo and eo.get("date"), en and en.get("date"),
                               (eo is None) != (en is None)))
-    po, pn = old.get("process") or {}, new.get("process") or {}
+    po, pn = fo["process"], fn["process"]
     for key in PROCESS_FLAGS:
-        vo, vn = po.get(key), pn.get(key)
-        if key == "vote_requested":
-            vo, vn = bool(vo), bool(vn)
+        vo, vn = po[key], pn[key]
         if vo != vn:
             out.append(Change(f"process:{key}", vo, vn, True))
     return out
@@ -241,8 +245,8 @@ def process_changed_at(conn, patch_id: int) -> int | None:
     out, prev = None, None
     for taken, raw in conn.execute("SELECT taken_at, state FROM snapshots WHERE patch_id=? "
                                    "ORDER BY id", (patch_id,)):
-        view = flag_view(json.loads(raw)).get("process")
-        if prev is not None and view != prev[0]:
+        view = _process_view(json.loads(raw))
+        if prev is not None and view != prev:
             out = taken
-        prev = (view,)
+        prev = view
     return out

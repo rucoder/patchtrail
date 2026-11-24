@@ -23,6 +23,13 @@ def day_time(t: int) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(t)) if t else "?"
 
 
+def ballot_dates(b: dict) -> str:
+    """A ballot's opening and closing day, or "dates unknown" when its page did not say."""
+    if b.get("opens") is None or b.get("closes") is None:
+        return "dates unknown"
+    return f"{day(b['opens'])} to {day(b['closes'])}"
+
+
 def link_label(url: str) -> str:
     if m := re.fullmatch(r"https?://github\.com/[^/]+/[^/]+/pull/(\d+)\S*", url):
         return f"PR #{m.group(1)}"
@@ -177,8 +184,7 @@ def _process_change(key: str, c: snapshot.Change, process: dict) -> str:
         return f"label {_val(new)}"
     if key == "ballot":
         if new and (not old or old["id"] != new["id"]):
-            return (f"ballot {new['id']} created: {day(new.get('opens') or 0)} to "
-                    f"{day(new.get('closes') or 0)}")
+            return f"ballot {new['id']} created: {ballot_dates(new)}"
         if new and new.get("closed") and not (old or {}).get("closed"):
             return "ballot closed"
         return f"ballot: {_val(old and old['id'])} → {_val(new and new['id'])}"
@@ -374,8 +380,12 @@ def spec_lines(state: dict, *, texts: bool) -> list[str]:
         else "    no issue yet"
     first += " · Fixes: reply sent" if p.get("vote_requested") else " · no Fixes: reply yet"
     if b := p.get("ballot"):
-        first += (f" · ballot {b['id']} closed {day(b.get('closes') or 0)}" if b.get("closed")
-                  else f" · ballot {b['id']} open until {day_time(b.get('closes') or 0)}")
+        closes = b.get("closes")
+        if closes is None:
+            first += f" · ballot {b['id']} {'closed' if b.get('closed') else 'open'}, dates unknown"
+        else:
+            first += (f" · ballot {b['id']} closed {day(closes)}" if b.get("closed")
+                      else f" · ballot {b['id']} open until {day_time(closes)}")
     if p.get("label"):
         first += f" · label {p['label']}"
     out = [first]

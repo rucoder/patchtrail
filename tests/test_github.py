@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import http.client
 import json
 import urllib.error
 
@@ -198,6 +199,46 @@ def test_network_error_is_github_error(tmp_path):
     with pytest.raises(GitHubError) as e:
         g.get(ISSUE, keep_title)
     assert "t0ken-xyz" not in str(e.value)
+
+
+def strict_headers(req, timeout=None):
+    """Like http.client: a header value with CR or LF is refused, the value in the message."""
+    for k, v in req.header_items():
+        if "\n" in v or "\r" in v:
+            raise ValueError(f"Invalid header value {v.encode()!r}")
+    raise AssertionError("not reached")
+
+
+def test_token_with_newline_never_in_errors(tmp_path):
+    g = GitHub(tmp_path / "c.db", token="ghp_SECRET\n", urlopen=strict_headers)
+    with pytest.raises(GitHubError) as e:
+        g.get(ISSUE, keep_title)
+    text = str(e.value) + repr(e.value) + str(e.value.__cause__) + str(e.value.__context__)
+    assert "SECRET" not in text
+    assert str(e.value) == f"GitHub request failed: {ISSUE}: ValueError"
+
+
+@pytest.mark.parametrize("exc", [http.client.IncompleteRead(b"partial t0ken-xyz"),
+                                 http.client.BadStatusLine("t0ken-xyz")],
+                         ids=["IncompleteRead", "BadStatusLine"])
+def test_http_client_errors_are_github_errors(tmp_path, exc):
+    class Broken:
+        status, headers = 200, {}
+
+        def read(self):
+            raise exc
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    g = GitHub(tmp_path / "c.db", token="t0ken-xyz", urlopen=lambda req, timeout=None: Broken())
+    with pytest.raises(GitHubError) as e:
+        g.get(ISSUE, keep_title)
+    assert str(e.value) == f"GitHub request failed: {ISSUE}: {type(exc).__name__}"
+    assert "t0ken" not in str(e.value) and e.value.__cause__ is None
 
 
 def test_bad_json_is_github_error(tmp_path):

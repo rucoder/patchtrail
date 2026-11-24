@@ -76,16 +76,20 @@ def _hint(row: str, f: Facts) -> str | None:
         return hint
     if row == "merged":
         return f"editor closed #{n}; waiting for the commit on GitHub"
+    who = f.closed_by or "someone"          # GitHub's closed_by can be null
     if row == "closed_ballot_no_label":
-        return (f"issue #{n} closed by {f.closed_by} after ballot {f.ballot['id']}, "
+        return (f"issue #{n} closed by {who} after ballot {f.ballot['id']}, "
                 "with no release label: read the issue")
     if row == "closed_no_ballot":
-        return f"issue #{n} closed without a ballot by {f.closed_by}: read the issue"
+        return f"issue #{n} closed without a ballot by {who}: read the issue"
     if row == "ballot_closed":
-        return (f"ballot closed {render.day(f.ballot.get('closes') or 0)}; "
-                "the result is not public. The editor merges in batches")
+        closes = f.ballot.get("closes")
+        when = f" {render.day(closes)}" if closes is not None else ", dates unknown"
+        return f"ballot closed{when}; the result is not public. The editor merges in batches"
     if row == "ballot_open":
-        return f"ballot open until {render.day_time(f.ballot.get('closes') or 0)}"
+        closes = f.ballot.get("closes")
+        return (f"ballot open until {render.day_time(closes)}" if closes is not None
+                else "ballot open, dates unknown")
     if row == "vote_requested":
         return "waiting for a TC officer to create the ballot"
     if row == "issue_no_request":
@@ -146,8 +150,8 @@ def step_notes(state: dict) -> dict[str, str | None]:
     if p.get("issue") is not None:
         notes["vote_requested"] = f"issue #{p['issue']}"
     if b := p.get("ballot"):
-        notes["ballot"] = (f"ballot {b['id']}, {render.day(b.get('opens') or 0)} to "
-                           f"{render.day(b.get('closes') or 0)}" + (", closed" if b.get("closed") else ""))
+        notes["ballot"] = (f"ballot {b['id']}, {render.ballot_dates(b)}"
+                           + (", closed" if b.get("closed") else ""))
     if p.get("label") and p.get("closed_by"):
         notes["merged"] = f"closed by {p['closed_by']}, targets {p['label']}"
     if commits:

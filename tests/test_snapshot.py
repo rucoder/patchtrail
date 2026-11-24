@@ -182,13 +182,38 @@ def _proc(**kw):
     return base
 
 
-def test_process_flagged_keys():
+def test_process_flagged_keys(conn):
     old = st(process=_proc(issue=1))
     quiet = st(process=_proc(issue=1, texts={"reply_text": "b"}, warning="w", comments_seen=3))
     assert changes(old, quiet) == []
     assert flag_view(old) == flag_view(quiet)
+    pid = store.add_patch(conn, "p", now=1)
+    record(conn, pid, old, now=1); mark_read(conn, pid)
+    record(conn, pid, quiet, now=2)
+    assert not unread(conn, pid)                  # texts, warning, comments_seen: no flag
     assert changes(old, st(process=_proc(issue=2))) == [Change("process:issue", 1, 2, True)]
     assert flag_view(old) != flag_view(st(process=_proc(issue=2)))
+    record(conn, pid, st(process=_proc(issue=2)), now=3)
+    assert unread(conn, pid)
+
+
+def test_empty_process_compares_equal_to_none(conn):
+    # §8.7: a state without process compares equal to one whose flagged fields are empty,
+    # and vote_requested None reads as False.
+    assert flag_view(st()) == flag_view(st(process=_proc())) == flag_view(st(process={}))
+    assert flag_view(st(process=_proc(vote_requested=None))) == flag_view(st(process=_proc()))
+    assert changes(st(), st(process=_proc(vote_requested=None))) == []
+    assert flag_view(st()) != flag_view(st(process=_proc(vote_requested=True)))
+    assert flag_view(st()) != flag_view(st(process=_proc(turn="you")))
+    # `ptl add`: the lore-only run records the first snapshot, read; the first full fetch
+    # adds a process record with nothing in it.
+    pid = store.add_patch(conn, "p", now=1)
+    store.set_field(conn, pid, "read_on_first_snapshot", 1)
+    record(conn, pid, st(), now=1)
+    assert not unread(conn, pid)
+    assert record(conn, pid, st(process=_proc(vote_requested=None)), now=2) is not None
+    assert not unread(conn, pid)
+    assert since_read(conn, pid)[1] == []
 
 
 def test_old_state_without_process():

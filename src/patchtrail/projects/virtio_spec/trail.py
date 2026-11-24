@@ -143,14 +143,18 @@ class VirtioSpecTrail(Trail):
         except GitHubError as e:
             progress.log(f"{patch.name}: GitHub: {e}")
             return fields, seen, ballot
+        new_ballot, read = self._ballot(patch, n, urls, ballot, progress, now)
+        if not read:
+            # A ballot page that failed is half an answer too: the fresh issue fields
+            # without the ballot could say "closed without a ballot". The record stays the
+            # previous one, and the count where it was, so the next run reads the comments
+            # again and finds the ballot's URL.
+            return fields, seen, ballot
         latest, version = signals.body_revision(got["lore_msgids"], patch, self.mine)
         fields = {"issue_state": got["state"], "closed_by": got["closed_by"],
                   "label": got["labels"][-1] if got["labels"] else None,
                   "body_names_latest": latest, "body_names_version": version}
-        new_ballot, read = self._ballot(patch, n, urls, ballot, progress, now)
-        # A ballot page that failed leaves the count where it was, so the next run reads
-        # the comments again and finds the ballot's URL.
-        return fields, got["comments"] if read else seen, new_ballot
+        return fields, got["comments"], new_ballot
 
     def _ballot(self, patch: PatchView, n: int, urls: list[str], prev: dict | None,
                 progress: Progress, now: int) -> tuple[dict | None, bool]:
