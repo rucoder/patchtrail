@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Text rendering of patches, their state and their changes. Pure functions of the
 database and the state documents; nothing here writes or touches the network."""
+from __future__ import annotations
+
 import re
 import time
 
@@ -149,10 +151,48 @@ def change_line(conn, c: snapshot.Change, *, multi: bool = False,
             return f"FAILED mail for {series}.y: gone"
         entry = ((state or {}).get("failed") or {}).get(series) or {}
         return f"FAILED mail for {series}.y: {entry.get('url') or c.new}"
+    if f.startswith("process:"):
+        return _process_change(f[8:], c, (state or {}).get("process") or {})
     new = _val(c.new)
     if f == "closed" and c.new and (note := (state or {}).get("closed_note")):
         new += f" ({note})"
     return f"{f}: {_val(c.old)} → {new}"
+
+
+_TURN = {"you": "you", "tc": "TC", "editor": "editor", None: "nobody"}
+
+
+def _process_change(key: str, c: snapshot.Change, process: dict) -> str:
+    old, new = c.old, c.new
+    if key == "issue":
+        return f"issue #{new}" if old is None else f"issue #{old} → #{new}"
+    if key == "issue_state":
+        if new == "closed":
+            who = process.get("closed_by") or "someone"
+            if process.get("ballot") or process.get("label"):
+                return f"issue closed by {who}"
+            return f"issue closed without a ballot by {who}"
+        return "issue reopened" if old == "closed" else f"issue {_val(new)}"
+    if key == "label":
+        return f"label {_val(new)}"
+    if key == "ballot":
+        if new and (not old or old["id"] != new["id"]):
+            return (f"ballot {new['id']} created: {day(new.get('opens') or 0)} to "
+                    f"{day(new.get('closes') or 0)}")
+        if new and new.get("closed") and not (old or {}).get("closed"):
+            return "ballot closed"
+        return f"ballot: {_val(old and old['id'])} → {_val(new and new['id'])}"
+    if key == "vote_requested":
+        return "vote requested (Fixes: reply sent)" if new else "vote requested: no"
+    if key == "body_names_latest":
+        if new:
+            return "issue description links the latest revision"
+        return "issue description doesn't link the latest revision"
+    if key == "draft_tag":
+        return f"in draft {_val(new)}"
+    if key == "turn":
+        return f"turn: {_TURN.get(new, new)}"
+    return f"{key}: {_val(old)} → {_val(new)}"
 
 
 def _change_lines(conn, patch_id: int, changes, state) -> list[str]:
@@ -210,6 +250,8 @@ def describe_mail(m: MailInfo, mine: frozenset[str], unseen: bool = False) -> st
 def show_lines(conn, patch, mine: frozenset[str]) -> list[str]:
     state = current_state(conn, patch, mine)
     out = summary_lines(conn, patch, mine=mine, state=state)
+    if patch["project"] == "virtio-spec" and "process" in state:
+        out += spec_lines(state, texts=True)
     new = _new_msgids(conn, patch, state)
     out += [describe_mail(m, mine, m.msgid in new) for m in store.mail_infos(conn, patch["id"])]
     return out
@@ -321,4 +363,33 @@ def kernel_lines(state: dict, *, verbose: bool = False) -> list[str]:
         out += [f"      {s}: {d['date']} {d['url']}" for s, d in sorted(failed.items())]
     elif any(c.get("stable") for c in commits):
         out.append("    FAILED mails from stable: none")
+    return out
+
+
+# --- virtio-spec --------------------------------------------------------------
+
+def spec_lines(state: dict, *, texts: bool) -> list[str]:
+    p = state["process"]
+    first = f"    issue #{p['issue']} ({p['issue_state']})" if p.get("issue") is not None \
+        else "    no issue yet"
+    first += " · Fixes: reply sent" if p.get("vote_requested") else " · no Fixes: reply yet"
+    if b := p.get("ballot"):
+        first += (f" · ballot {b['id']} closed {day(b.get('closes') or 0)}" if b.get("closed")
+                  else f" · ballot {b['id']} open until {day_time(b.get('closes') or 0)}")
+    if p.get("label"):
+        first += f" · label {p['label']}"
+    out = [first]
+    if p.get("warning"):
+        out.append(f"    {p['warning']}")
+    if state.get("hint"):
+        out.append(f"    {state['hint']}")
+    if texts and (t := p.get("texts")):
+        if t.get("issue_title") is not None or t.get("issue_body") is not None:
+            out.append("    issue to open:")
+            for part in (t.get("issue_title"), t.get("issue_body")):
+                out += [f"      {ln}" for ln in (part or "").splitlines()]
+            if t.get("issue_form_url"):
+                out.append(f"    form: {t['issue_form_url']}")
+        out.append(f"    reply to <{t['reply_to']}>:")
+        out += [f"      {ln}" for ln in t["reply_text"].splitlines()]
     return out

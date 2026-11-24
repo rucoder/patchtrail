@@ -359,7 +359,94 @@ def test_steps_use_project_step_notes(conn, monkeypatch):
     assert [s["note"] for s in steps] == [None, "from the hook"]
 
 
-def test_process_change_line_falls_back(conn):
-    from patchtrail import render
-    c = snapshot.Change("process:issue", None, 2, True)
-    assert render.change_line(conn, c) == "process:issue: – → 2"
+def _process(**kw):
+    p = {"issue": None, "issue_source": None, "issue_state": None, "closed_by": None,
+         "label": None, "body_names_latest": None, "body_names_version": None,
+         "vote_requested": False, "ballot": None, "draft_tag": None, "turn": None,
+         "stage_floor": None, "comments_seen": None, "warning": None, "texts": None}
+    p.update(kw)
+    return p
+
+
+def _spec(conn, name, process, *, relation=None, at=5, stage="submitted"):
+    pid = _new(conn, name, project="virtio-spec")
+    if relation:
+        store.set_field(conn, pid, "relation", relation)
+    st = _state(stage, [name + "@x"], "t")
+    st["process"] = process
+    snapshot.record(conn, pid, st, at)
+    return pid
+
+
+def test_card_your_turn_from_process(conn):
+    _spec(conn, "m", _process(turn="you"), relation="mine")
+    _spec(conn, "f", _process(turn="you"), relation="following")
+    _spec(conn, "o", _process(turn="tc"), relation="mine")
+    assert _card(conn, "m")["your_turn"] is True
+    assert _card(conn, "f")["your_turn"] is False
+    assert _card(conn, "o")["your_turn"] is False
+
+
+def test_card_idle_with_open_issue_false(conn):
+    old = "Wed, 11 Nov 2025 10:00:00 +0000"
+    pid = _new(conn, "o", project="virtio-spec", date=old)
+    st = _state("submitted", ["o@x"], "t")
+    st["process"] = _process(issue=3, issue_state="open")
+    snapshot.record(conn, pid, st, 5)
+    assert _card(conn, "o")["idle"] is False
+    st2 = _state("submitted", ["o@x"], "t")
+    st2["process"] = _process(issue=3, issue_state="closed")
+    snapshot.record(conn, pid, st2, epoch("2025-12-01"))
+    assert _card(conn, "o")["idle"] is True
+
+
+def test_card_idle_after_process_change(conn):
+    old = "Wed, 11 Nov 2024 10:00:00 +0000"
+    for name, days in (("recent", 10), ("ancient", 200)):
+        pid = _new(conn, name, project="virtio-spec", date=old)
+        a = _state("submitted", [name + "@x"], "t")
+        a["process"] = _process(issue=3, issue_state="open")
+        b = _state("submitted", [name + "@x"], "t")
+        b["process"] = _process(issue=3, issue_state="closed")
+        snapshot.record(conn, pid, a, NOW - 300 * 86400)
+        snapshot.record(conn, pid, b, NOW - days * 86400)
+    assert _card(conn, "recent")["idle"] is False
+    assert _card(conn, "ancient")["idle"] is True
+
+
+def test_process_changed_at(conn):
+    pid = _spec(conn, "c", _process(issue=3, issue_state="open"), at=5)
+    assert snapshot.process_changed_at(conn, pid) is None
+    st = _state("submitted", ["c@x"], "t")
+    st["process"] = _process(issue=3, issue_state="open", warning="x")
+    snapshot.record(conn, pid, st, 9)
+    assert snapshot.process_changed_at(conn, pid) is None
+    st = _state("submitted", ["c@x"], "t")
+    st["process"] = _process(issue=3, issue_state="closed")
+    snapshot.record(conn, pid, st, 12)
+    assert snapshot.process_changed_at(conn, pid) == 12
+
+
+def test_detail_process(conn):
+    p = _process(issue=7, issue_state="closed", closed_by="mst", label="virtio-v1.4-cs01",
+                 vote_requested=True, turn="tc",
+                 ballot={"id": 42, "opens": 100, "closes": 200, "closed": False},
+                 texts={"issue_title": "t", "issue_body": "b", "issue_form_url": "u",
+                        "reply_to": "r@x", "reply_text": "Fixes: ..."})
+    _spec(conn, "d", p)
+    d = views.detail(conn, store.get_patch(conn, "d"), frozenset(), now=NOW)
+    pr = d["process"]
+    assert pr["issue_url"] == "https://github.com/oasis-tcs/virtio-spec/issues/7"
+    assert pr["ballot"] == {"id": 42, "url": "https://groups.oasis-open.org/higherlogic/ws/"
+                            "public/ballot?id=42", "opens": 100, "closes": 200, "closed": False}
+    assert pr["turn"] == "tc" and pr["texts"]["reply_to"] == "r@x"
+    assert pr["closed_by"] == "mst" and pr["warning"] is None
+    k = _new(conn, "k")
+    snapshot.record(conn, k, _state("submitted", ["k@x"], "t"), 5)
+    assert views.detail(conn, store.get_patch(conn, "k"), frozenset(), now=NOW)["process"] is None
+
+
+def test_steps_notes_spec(conn):
+    _spec(conn, "s", _process(issue=7, issue_state="open"), stage="vote_requested")
+    steps = views.detail(conn, store.get_patch(conn, "s"), frozenset(), now=NOW)["steps"]
+    assert {s["stage"]: s["note"] for s in steps}["vote_requested"] == "issue #7"

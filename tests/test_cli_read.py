@@ -266,3 +266,43 @@ def test_ls_hint_once_without_branches(conn, capsys):
 def test_ls_failed_none_line(populated_kernel, capsys):
     main(["ls", "iowq-cpuset"])
     assert "    FAILED mails from stable: none" in capsys.readouterr().out
+
+
+def _spec_patch(conn):
+    from conftest import _add_patch, _state
+
+    from patchtrail import snapshot
+
+    now = epoch("2026-11-12")
+    raw = make_mail("sp@x", subject="[PATCH] virtio: spec thing", to="virtio-comment@lists.linux.dev",
+                    date="Wed, 11 Nov 2026 10:00:00 +0000")
+    pid = _add_patch(conn, "spec-thing", "virtio-spec", "sp@x", [raw],
+                     subject="[PATCH] virtio: spec thing", now=now)
+    st = _state("submitted", ["sp@x"], "waiting")
+    st["hint"] = "open the issue"
+    st["process"] = {"issue": None, "vote_requested": False, "ballot": None, "label": None,
+                     "warning": None,
+                     "texts": {"issue_title": "Spec thing", "issue_body": "the body",
+                               "issue_form_url": "https://example.org/form",
+                               "reply_to": "sp@x", "reply_text": "Fixes: none"}}
+    snapshot.record(conn, pid, st, now)
+
+
+def test_show_spec(populated, capsys):
+    _spec_patch(populated)
+    populated.commit()
+    assert main(["show", "spec-thing"]) == 0
+    out = capsys.readouterr().out
+    assert "    no issue yet · no Fixes: reply yet" in out
+    assert "    open the issue" in out
+    assert "      the body" in out and "    form: https://example.org/form" in out
+    assert "    reply to <sp@x>:" in out
+
+
+def test_ls_spec_no_texts(populated, capsys):
+    _spec_patch(populated)
+    populated.commit()
+    assert main(["ls"]) == 0
+    out = capsys.readouterr().out
+    assert "    no issue yet · no Fixes: reply yet" in out and "open the issue" in out
+    assert "the body" not in out

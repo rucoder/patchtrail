@@ -233,3 +233,16 @@ def history(conn, patch_id: int) -> list[tuple[int, list[Change]]]:
         out.append((sid, changes(prev, state)))
         prev = state
     return out[::-1]
+
+
+def process_changed_at(conn, patch_id: int) -> int | None:
+    """The taken_at of the newest snapshot whose flagged process view differs from the
+    one before it; None if it never changed."""
+    out, prev = None, None
+    for taken, raw in conn.execute("SELECT taken_at, state FROM snapshots WHERE patch_id=? "
+                                   "ORDER BY id", (patch_id,)):
+        view = flag_view(json.loads(raw)).get("process")
+        if prev is not None and view != prev[0]:
+            out = taken
+        prev = (view,)
+    return out

@@ -125,6 +125,11 @@ def card(conn, row, mine, *, now: int, idle_days: int) -> dict:
     finished = bool(state and state["finished"])
     has_commit = bool(store.commits(conn, pid) or (state and state["commits"]))
     _, changes = snapshot.since_read(conn, pid)
+    process = state.get("process") if state else None
+    if process is not None:
+        newest_mail = max(newest_mail, snapshot.process_changed_at(conn, pid) or 0)
+    your_turn = standing["kind"] == "your_turn" or (
+        process is not None and process.get("turn") == "you" and row["relation"] == "mine")
     return {
         "name": row["name"], "project": row["project"], "relation": row["relation"],
         "subject": store.display_subject(conn, pid),
@@ -132,7 +137,7 @@ def card(conn, row, mine, *, now: int, idle_days: int) -> dict:
         "stages": stages,
         "closed": row["closed"], "closed_note": row["closed_note"],
         "hidden": bool(row["hidden"]),
-        "standing": standing, "your_turn": standing["kind"] == "your_turn",
+        "standing": standing, "your_turn": your_turn,
         "unread": snapshot.unread(conn, pid),
         "unread_changes": sum(1 for c in changes if c.flags),
         "links": [{"url": u, "label": render.link_label(u)} for u in store.links(conn, pid)],
@@ -140,12 +145,13 @@ def card(conn, row, mine, *, now: int, idle_days: int) -> dict:
         "pills": _pills(state) if state else [],
         "finished": finished, "finished_at": _finished_at(conn, pid) if finished else None,
         "idle": (row["closed"] is None and not finished and not has_commit
-                 and bool(dates) and newest_mail < now - idle_days * 86400),
-        "last_activity": newest_mail,
+                 and bool(dates) and newest_mail < now - idle_days * 86400
+                 and not (process is not None and process.get("issue_state") == "open")),
+        "last_activity": max(dates, default=0),
         "version": newest["version"] if newest else 1,
         "fetched": last is not None,
         "changed_at": last[1] if last else None,
-        "process_hint": state["hint"] if state and "process" in state else None,
+        "process_hint": state["hint"] if process is not None else None,
     }
 
 
@@ -228,6 +234,26 @@ def _branches(conn, row, state) -> list[dict]:
     return out
 
 
+ISSUE_URL = "https://github.com/oasis-tcs/virtio-spec/issues/{}"
+BALLOT_URL = "https://groups.oasis-open.org/higherlogic/ws/public/ballot?id={}"
+
+
+def _process(p: dict | None) -> dict | None:
+    if p is None:
+        return None
+    b = p.get("ballot")
+    return {
+        "issue": p.get("issue"),
+        "issue_url": ISSUE_URL.format(p["issue"]) if p.get("issue") is not None else None,
+        "issue_state": p.get("issue_state"), "closed_by": p.get("closed_by"),
+        "label": p.get("label"), "vote_requested": bool(p.get("vote_requested")),
+        "ballot": {"id": b["id"], "url": BALLOT_URL.format(b["id"]), "opens": b.get("opens"),
+                   "closes": b.get("closes"), "closed": b.get("closed")} if b else None,
+        "draft_tag": p.get("draft_tag"), "turn": p.get("turn"), "warning": p.get("warning"),
+        "texts": p.get("texts"),
+    }
+
+
 def detail(conn, row, mine, *, now: int | None = None,
            idle_days: int = Config.idle_days) -> dict:
     """The card plus everything the patch page shows. now defaults to the clock."""
@@ -258,6 +284,7 @@ def detail(conn, row, mine, *, now: int | None = None,
                    for s, d in sorted((state["failed"] if state else {}).items(),
                                       key=lambda kv: _series_key(kv[0]), reverse=True)],
         "hint": state["hint"] if state else None,
+        "process": _process(state.get("process")) if state else None,
         "history": [{"at": taken[sid], "changes": _changes_t(conn, ch, state)}
                     for sid, ch in snapshot.history(conn, pid)],
         "thread": _thread(conn, row, mine),

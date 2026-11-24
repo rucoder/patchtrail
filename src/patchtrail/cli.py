@@ -69,6 +69,8 @@ def cmd_ls(args, conn, cfg, mine) -> int:
         _print(render.summary_lines(conn, r, mine=mine, width=width, state=state))
         if r["project"] == "kernel":
             _print(render.kernel_lines(state, verbose=args.verbose))
+        elif r["project"] == "virtio-spec" and "process" in state:
+            _print(render.spec_lines(state, texts=False))
         print()
     return 0
 
