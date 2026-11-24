@@ -31,7 +31,7 @@ def test_status_shows_only_unread(populated, capsys):
     assert main(["status"]) == 0
     out = capsys.readouterr().out
     assert "iowq-cpuset" in out and "erofs" not in out
-    assert "      stage: submitted → accepted" in out
+    assert "      stage: Submitted → Accepted" in out
     assert "      mail: +1 · Jens Axboe: Re: [PATCH] io_uring/io-wq: apply the current cpuset to new workers" in out
     assert "    since you read it on " in out
     assert main(["status"]) == 0 and "iowq-cpuset" in capsys.readouterr().out   # status never marks read
@@ -90,7 +90,7 @@ def test_trailers_and_history(populated, capsys):
     assert "no review tags yet" in capsys.readouterr().out
     assert main(["history", "iowq-cpuset"]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[0][:2] == "20" and "  stage: submitted → accepted" in out
+    assert out[0][:2] == "20" and "  stage: Submitted → Accepted" in out
 
 
 def test_unknown_name(conn, capsys):
@@ -297,6 +297,27 @@ def test_show_spec(populated, capsys):
     assert "    open the issue" in out
     assert "      the body" in out and "    form: https://example.org/form" in out
     assert "    reply to <sp@x>:" in out
+
+
+def test_spec_stage_titles(populated, capsys):
+    # §11: the project's stage title, never the stored id, in ls, show and history.
+    from conftest import _state
+
+    from patchtrail import snapshot
+    _spec_patch(populated)
+    pid = store.get_patch(populated, "spec-thing")["id"]
+    st = _state("vote_requested", ["sp@x"], "waiting")
+    st["process"] = {"issue": 7, "issue_state": "open", "vote_requested": True, "ballot": None,
+                     "label": None, "warning": None, "texts": None}
+    snapshot.record(populated, pid, st, epoch("2026-11-13"))
+    populated.commit()
+    for cmd in (["ls", "spec-thing"], ["show", "spec-thing"]):
+        assert main(cmd) == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert lines[1].strip().startswith("virtio-spec · Vote requested · ")
+    assert main(["history", "spec-thing"]) == 0
+    assert "  stage: Submitted → Vote requested" in capsys.readouterr().out.splitlines()
+    assert snapshot.latest(populated, pid)[2]["stage"] == "vote_requested"
 
 
 def test_ls_spec_no_texts(populated, capsys):

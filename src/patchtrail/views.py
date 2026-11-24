@@ -163,9 +163,10 @@ def cards(conn, mine, *, now: int, idle_days: int) -> list[dict]:
 
 # --- detail -------------------------------------------------------------------
 
-def _changes_t(conn, changes, state) -> list[dict]:
+def _changes_t(conn, changes, state, project: str) -> list[dict]:
     multi = len(state["commits"]) > 1 if state else False
-    return [{"field": c.field, "text": render.change_line(conn, c, multi=multi, state=state),
+    return [{"field": c.field, "text": render.change_line(conn, c, multi=multi, state=state,
+                                                          project=project),
              "flags": c.flags} for c in changes]
 
 
@@ -205,7 +206,8 @@ def _steps(conn, row, state, stages, revs) -> list[dict]:
         if done:
             at = (series[0]["posted_at"] if series else None) if s == "submitted" else next(
                 (t for n, t in taken if n >= i), None)
-        out.append({"stage": s, "state": "done" if done else "skipped" if cur > i else "todo",
+        out.append({"stage": s, "title": project.title(s),
+                    "state": "done" if done else "skipped" if cur > i else "todo",
                     "at": at, "note": notes.get(s)})
     return out
 
@@ -273,7 +275,7 @@ def detail(conn, row, mine, *, now: int | None = None,
                        "posted_at": r["posted_at"], "kind": r["kind"], "branch": r["branch"]}
                       for r in revs],
         "steps": _steps(conn, row, state, out["stages"], revs),
-        "since": {"at": ref_at, "changes": _changes_t(conn, changes, state)},
+        "since": {"at": ref_at, "changes": _changes_t(conn, changes, state, row["project"])},
         "commits": [{"sha": c["sha"], "subject": c["subject"], "where": c.get("where"),
                      "stage": c["stage"], "release": c.get("release"), "cc": c.get("cc"),
                      "fixes": [{"sha": f["sha"], "release": f.get("release"),
@@ -286,7 +288,7 @@ def detail(conn, row, mine, *, now: int | None = None,
                                       key=lambda kv: _series_key(kv[0]), reverse=True)],
         "hint": state["hint"] if state else None,
         "process": _process(state.get("process")) if state else None,
-        "history": [{"at": taken[sid], "changes": _changes_t(conn, ch, state)}
+        "history": [{"at": taken[sid], "changes": _changes_t(conn, ch, state, row["project"])}
                     for sid, ch in snapshot.history(conn, pid)],
         "thread": _thread(conn, row, mine),
     })

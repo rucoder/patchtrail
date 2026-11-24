@@ -103,7 +103,7 @@ export function Overview({ d, card, act }: { d: Detail; card: Card; act: ActFn }
         {d.steps.map((s) => (
           <div key={s.stage} className={s.state === "done" ? "step d" : s.state === "skipped" ? "step skip" : "step"}>
             <div className="o" />
-            {s.stage}<br />
+            {s.title}<br />
             <span className="muted">
               {[s.at !== null ? short(s.at) : null, s.state === "skipped" ? "skipped" : null, s.note].filter(Boolean).join(" · ")}
             </span>

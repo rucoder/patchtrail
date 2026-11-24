@@ -212,7 +212,7 @@ def test_setup_import_and_first_fetch(world, kfix, capsys):
     s = kfix.sha
     assert capsys.readouterr().out.splitlines() == [
         "iowq-cpuset     [PATCH] fix io",
-        "                kernel · backports · APPLIED by Jens Axboe, 2026-01-10"
+        "                kernel · Backports · APPLIED by Jens Axboe, 2026-01-10"
         " (5 messages, 2 new)",
         "                https://lore.kernel.org/all/io1@x/",
         f"    Fixes: {s['B'][:12]} (v6.1-rc1)   Cc: stable",
@@ -226,12 +226,12 @@ def test_setup_import_and_first_fetch(world, kfix, capsys):
         "      6.1: 2026-11-20 https://lore.kernel.org/stable/2026112001-failed@gregkh/",
         "",
         f"kvm-bar-efault  [PATCH v2 0/2] {KVM2}",
-        "                kernel · reviewed · Reviewed-by Sean Christopherson; waiting for the"
+        "                kernel · Reviewed · Reviewed-by Sean Christopherson; waiting for the"
         " maintainer since 2026-10-02 (6 messages)",
         "                https://lore.kernel.org/all/kv2@x/",
         "",
         f"erofs           [PATCH v2] {EROFS}",
-        "                erofs-utils · released · waiting for a reply since 2026-09-20 (5 messages)",
+        "                erofs-utils · Released · waiting for a reply since 2026-09-20 (5 messages)",
         "                https://lore.kernel.org/all/e2@x/",
         "",
     ]

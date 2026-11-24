@@ -30,6 +30,12 @@ def ballot_dates(b: dict) -> str:
     return f"{day(b['opens'])} to {day(b['closes'])}"
 
 
+def stage_title(project: str | None, stage: str | None) -> str:
+    """A stage as the project titles it ("Vote requested"); the stored id stays as it is."""
+    from patchtrail.projects import get_project      # projects imports render: not at the top
+    return get_project(project or "").title(stage) if stage else _DASH
+
+
 def link_label(url: str) -> str:
     if m := re.fullmatch(r"https?://github\.com/[^/]+/[^/]+/pull/(\d+)\S*", url):
         return f"PR #{m.group(1)}"
@@ -103,7 +109,8 @@ def summary_lines(conn, patch, *, mine: frozenset[str] = frozenset(), width: int
         link = (f"{commits[0]['sha'][:12]} {commits[0]['subject'] or ''}".strip() if commits
                 else "(no revision)")
     out = [f"{patch['name']:{w}}  {subject}",
-           f"{pad}  {patch['project']} · {state['stage']} · {state['standing']['text']} ({count})",
+           f"{pad}  {patch['project']} · {stage_title(patch['project'], state['stage'])} · "
+           f"{state['standing']['text']} ({count})",
            f"{pad}  {link}"]
     if links := _links(conn, patch["id"]):
         out.append(f"{pad}  links: " + " · ".join(f"{link_label(u)} {u}" for u in links))
@@ -123,11 +130,13 @@ def _branch_commit_suffix(sha: str, multi: bool) -> str:
 
 
 def change_line(conn, c: snapshot.Change, *, multi: bool = False,
-                state: dict | None = None) -> str:
+                state: dict | None = None, project: str | None = None) -> str:
     """One change as text. multi: the patch has several commits, so branch lines name
     the commit. state: the patch's state, for what a Change does not carry (the URL of
-    a FAILED mail, the note of a closed patch)."""
+    a FAILED mail, the note of a closed patch). project: whose stage titles to use."""
     f = c.field
+    if f == "stage":
+        return f"stage: {stage_title(project, c.old)} → {stage_title(project, c.new)}"
     if f == "trailers":
         if c.new:
             return "trailers: " + ", ".join(f"+{t}" for t in c.new)
@@ -201,9 +210,10 @@ def _process_change(key: str, c: snapshot.Change, process: dict) -> str:
     return f"{key}: {_val(old)} → {_val(new)}"
 
 
-def _change_lines(conn, patch_id: int, changes, state) -> list[str]:
-    multi = len(store.commits(conn, patch_id)) > 1
-    return [change_line(conn, c, multi=multi, state=state) for c in changes]
+def _change_lines(conn, patch, changes, state) -> list[str]:
+    multi = len(store.commits(conn, patch["id"])) > 1
+    return [change_line(conn, c, multi=multi, state=state, project=patch["project"])
+            for c in changes]
 
 
 def status_lines(conn, names: list[str], *, mine: frozenset[str] = frozenset()) -> list[str]:
@@ -223,7 +233,7 @@ def status_lines(conn, names: list[str], *, mine: frozenset[str] = frozenset()) 
         ref_at, changes = snapshot.since_read(conn, r["id"])
         out.append(f"    since you read it on {day(ref_at)}:" if ref_at is not None
                    else "    not read yet:")
-        out += ["      " + line for line in _change_lines(conn, r["id"], changes, state)]
+        out += ["      " + line for line in _change_lines(conn, r, changes, state)]
         out.append("")
     return out[:-1]
 
@@ -234,7 +244,7 @@ def history_lines(conn, patch) -> list[str]:
     out = []
     for taken_at, changes in snapshot.history(conn, patch["id"]):
         out.append(day_time(_taken(conn, taken_at)))
-        out += ["  " + line for line in _change_lines(conn, patch["id"], changes, state)]
+        out += ["  " + line for line in _change_lines(conn, patch, changes, state)]
     return out
 
 

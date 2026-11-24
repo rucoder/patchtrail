@@ -337,7 +337,7 @@ def test_poll_prints_new_changes(populated, conn, monkeypatch, capsys):
     monkeypatch.setattr("patchtrail.cli.run_fetch", fake)
     assert main(["poll"]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[0] == "erofs" and out[1] == "  stage: submitted → accepted"
+    assert out[0] == "erofs" and out[1] == "  stage: Submitted → Accepted"
 
 
 def test_poll_nothing_new(populated, monkeypatch, capsys):
@@ -422,7 +422,7 @@ def test_watch_prints_new_changes_until_interrupted(populated, conn, monkeypatch
     monkeypatch.setattr("patchtrail.cli.time.sleep", sleep)
     assert main(["watch"]) == 0
     assert calls == [30, 30]
-    assert capsys.readouterr().out.splitlines() == ["erofs", "  stage: submitted → accepted"]
+    assert capsys.readouterr().out.splitlines() == ["erofs", "  stage: Submitted → Accepted"]
 
 
 def test_add_folded_into_older_patch_by_change_id(populated, conn, monkeypatch, capsys):

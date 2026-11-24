@@ -85,6 +85,7 @@ export type ProcessT = {
 export type ChangeT = { field: string; text: string; flags: boolean };
 export type Step = {
   stage: string;
+  title: string; // the project's title for the stage, as the board's columns say it
   state: "done" | "todo" | "skipped";
   at: number | null;
   note: string | null;

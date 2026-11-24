@@ -255,7 +255,8 @@ def _news(conn, since: int, mine) -> tuple[list[str], int]:
         new_state = snapshot.latest(conn, pid)[2]
         multi = len(store.commits(conn, pid)) > 1
         out.append(patch["name"])
-        out += ["  " + render.change_line(conn, c, multi=multi, state=new_state)
+        out += ["  " + render.change_line(conn, c, multi=multi, state=new_state,
+                                          project=patch["project"])
                 for c in snapshot.changes(old_state, new_state)]
     return out, rows[-1]["id"] if rows else since
 

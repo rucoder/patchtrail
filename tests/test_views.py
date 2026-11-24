@@ -451,3 +451,23 @@ def test_steps_notes_spec(conn):
     _spec(conn, "s", _process(issue=7, issue_state="open"), stage="vote_requested")
     steps = views.detail(conn, store.get_patch(conn, "s"), frozenset(), now=NOW)["steps"]
     assert {s["stage"]: s["note"] for s in steps}["vote_requested"] == "issue #7"
+
+
+def test_stage_titles_in_steps_and_history(conn):
+    # The page shows the project's stage titles; the stored ids stay as they are.
+    pid = _spec(conn, "t", _process(issue=7, issue_state="open"), stage="vote_requested")
+    st = _state("ballot", ["t@x"], "t")
+    st["process"] = _process(issue=7, issue_state="open",
+                             ballot={"id": 4, "opens": 1, "closes": 2, "closed": False})
+    snapshot.record(conn, pid, st, 9)
+    d = views.detail(conn, store.get_patch(conn, "t"), frozenset(), now=NOW)
+    assert [(s["stage"], s["title"]) for s in d["steps"]][2:4] == [
+        ("vote_requested", "Vote requested"), ("ballot", "Ballot")]
+    assert d["stage"] == "ballot"
+    texts = [c["text"] for h in d["history"] for c in h["changes"] if c["field"] == "stage"]
+    assert texts == ["stage: Vote requested → Ballot"]
+    k = _new(conn, "k")
+    snapshot.record(conn, k, _state("submitted", ["k@x"], "t"), 5)
+    steps = views.detail(conn, store.get_patch(conn, "k"), frozenset(), now=NOW)["steps"]
+    assert [s["title"] for s in steps] == ["Submitted", "Reviewed", "Accepted", "Applied",
+                                           "Released", "Backports"]

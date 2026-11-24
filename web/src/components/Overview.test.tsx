@@ -18,15 +18,26 @@ const row = (over: Partial<BranchRow> = {}): BranchRow => ({
 describe("Overview", () => {
   it("marks done and skipped steps in the stepper", () => {
     const { container } = show(detail("p", { steps: [
-      { stage: "submitted", state: "done", at: 1_700_000_000, note: null },
-      { stage: "reviewed", state: "skipped", at: null, note: null },
-      { stage: "accepted", state: "todo", at: null, note: "io_uring-7.4" },
+      { stage: "submitted", title: "Submitted", state: "done", at: 1_700_000_000, note: null },
+      { stage: "reviewed", title: "Reviewed", state: "skipped", at: null, note: null },
+      { stage: "accepted", title: "Accepted", state: "todo", at: null, note: "io_uring-7.4" },
     ] }));
     const steps = container.querySelectorAll(".trail .step");
     expect(steps[0].className).toContain("d");
     expect(steps[1].className).toContain("skip");
     expect(steps[2].className).toBe("step");
     expect(steps[2].textContent).toContain("io_uring-7.4");
+  });
+
+  it("names the steps by the project's stage titles, not the ids", () => {
+    const { container } = show(detail("p", { project: "virtio-spec", steps: [
+      { stage: "vote_requested", title: "Vote requested", state: "done", at: null, note: "issue #7" },
+      { stage: "ballot", title: "Ballot", state: "todo", at: null, note: null },
+    ] }));
+    const steps = [...container.querySelectorAll(".trail .step")].map((e) => e.textContent);
+    expect(steps[0]).toContain("Vote requested");
+    expect(steps[0]).not.toContain("vote_requested");
+    expect(steps[1]).toContain("Ballot");
   });
 
   it("says Not read yet when never read, and lists the changes", () => {
