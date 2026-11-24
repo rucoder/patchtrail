@@ -103,6 +103,7 @@ of v1. A patch gets a short name made from its subject, like `foo-fix-a-leak-in-
 | grub | `grub-devel@gnu.org` | no |
 | erofs-utils | its list, and `erofs-utils` in the subject | yes |
 | liburing | `io-uring@vger.kernel.org`, and `[PATCH liburing` in the subject | yes |
+| virtio-spec | `virtio-comment@lists.linux.dev`, or `virtio-dev@lists.linux.dev` with no kernel list | yes, and GitHub |
 | anything else | named after its list | no |
 
 **Stages.** Every patch moves through the same stages, and a project skips the ones it cannot
@@ -114,6 +115,7 @@ see:
   `ptl mark-applied`.
 - Projects followed in git reach `released`.
 - The kernel goes on to `backports`.
+- virtio-spec has stages of its own (see [virtio spec patches](#virtio-spec-patches)).
 
 **Standing.** Alongside the stage, a patch shows whose move it is, for example:
 - `waiting for a reply since 2026-11-11`
@@ -144,9 +146,19 @@ with the change. Nothing is marked read until you say so:
 `ptl serve` (or the service below) serves a page at `http://<server>:8470`. It shows what
 `ptl status` and `ptl ls` show, and can do most of what the everyday commands do.
 
-**The board.** One column per stage: Submitted, Reviewed, Accepted, Applied, Released,
-Backports. Each patch is a card with its subject, its standing and its project. Unread cards come
-first, then the newest activity. Each column has two folds, and an unread card is never folded:
+**The board.** One lane per project that has a card in the current view. A lane has one column
+per stage of its project, and shows every column even when it is empty. The kernel's columns are
+Submitted, Reviewed, Accepted, Applied, Released and Backports; virtio-spec has seven (see
+[virtio spec patches](#virtio-spec-patches)). A lane scrolls sideways when the window is too
+narrow.
+- The lane's header shows the project, the number of cards and how many are unread. Click it to
+  fold or unfold the lane; the page remembers this in the browser.
+- The lane whose newest card changed most recently comes first. The order is set when the page
+  loads or a filter changes, so the board doesn't jump while you read.
+- The project button in the top bar shows only that project's lane.
+
+Each patch is a card with its subject, its standing and its project. Unread cards come first,
+then the newest activity. Each column has two folds, and an unread card is never folded:
 - `+N idle`: patches with no commit and no mail for `idle_days` days (see
   [Configuration](#configuration)). They stay tracked and listed; the fold only keeps old
   patches out of the way.
@@ -164,7 +176,7 @@ the next one is due, and says so if the last one failed or was interrupted (kill
 `fetch_timeout_hours`, crashed, or stopped with the service). Fetching one patch, as `Add
 thread`, `ptl add` or `ptl fetch NAME` do, does not move the next scheduled fetch.
 
-**The detail panel.** Click a card (or open `/p/NAME`) for a panel below the board, with three
+**The detail panel.** Click a card (or open `/p/NAME`) for a panel below the board, with four
 tabs:
 - *Overview*: the steps of the patch, what changed since you last read it, its commits, and
   for the kernel each stable branch with its state and a `won't backport` button (`backport
@@ -174,6 +186,9 @@ tabs:
   60. It shows the command to read the thread in neomutt, to select and copy (with a Copy
   button where the browser allows it).
 - *History*: what changed at each fetch.
+- *Process*: how the project's process goes, as written in its process note (see
+  [Process notes](#process-notes)), scrolled to the section for the patch's current stage. Open
+  it directly at `/p/NAME/process`.
 
 The panel's buttons are the page's actions: mark read or unread, hide or unhide, mark applied,
 close (rejected, dropped or moved, with a note), add and remove links, edit the note. Opening a
@@ -206,7 +221,7 @@ you set them, so run `install` again after you reinstall patchtrail somewhere el
 
 With the default `listen = "0.0.0.0:8470"` the page is reachable from other machines. On your
 laptop, open `http://<server>:8470`, with the server's hostname or address. A patch has its own
-address, `http://<server>:8470/p/NAME`, and `/p/NAME/thread` and `/p/NAME/history` open the
+address, `http://<server>:8470/p/NAME`, and `/p/NAME/thread`, `/p/NAME/history` and `/p/NAME/process` open the
 tabs. To keep it to the server itself, set `listen = "127.0.0.1:8470"`, and reach it with an SSH
 tunnel (`ssh -L 8470:localhost:8470 <server>`).
 
@@ -265,6 +280,7 @@ Run `ptl COMMAND -h` for the exact options of any command. `NAME` is a patch's s
 | `ptl open [NAME]` | The patch's mails in neomutt, read-only. Without NAME, it opens the newest patch. |
 | `ptl trailers [NAME...]` | Review tags received: Reviewed-by, Acked-by, Tested-by. |
 | `ptl history NAME` | What changed at each fetch. |
+| `ptl process [NAME\|PROJECT]` | The project's process note, as Markdown. A patch name stands for its project. Without an argument, it lists the projects that have a note and whether each is the shipped one or yours. |
 | `ptl mine [ADDR...]` | Your patch threads on lore, including ones not tracked or hidden. |
 
 **Read state**
@@ -313,6 +329,79 @@ Only one fetch runs at a time. A second one says so and exits.
 applies stable's queued patches that touch the same files, then cherry-picks the fix. A conflict
 is left in the worktree for you to resolve.
 
+## Process notes
+
+Every project has a process note: a Markdown file that says how the project's process goes, who
+acts at each step and what to do when it is your turn. patchtrail ships one for each project
+(kernel, virtio-spec, one for other mail-only projects, one for other projects followed in git).
+Read it with `ptl process PROJECT` or `ptl process NAME`, or in the Process tab of the page.
+
+Each stage has a section headed with the stage's title (`## Vote requested`); the page opens the
+note at the section of the patch's current stage. Text before the first stage section is an
+introduction.
+
+To write your own, put a file at `~/.patchtrail/process/<project>.md` (under `$PATCHTRAIL_HOME`
+if you set it). It replaces the shipped note for that project, and an upgrade never touches it.
+`ptl process` with no argument shows which projects use yours. The page shows a note as text; any
+HTML in it is not rendered.
+
+## virtio spec patches
+
+A patch to the virtio specification goes to `virtio-comment@lists.linux.dev`, or to
+`virtio-dev@lists.linux.dev` when no kernel list is also a recipient. patchtrail files it under
+the project `virtio-spec`. A kernel patch for a virtio driver, copied to virtio-dev next to a
+kernel list, stays `kernel`.
+
+The spec has its own process: review on the list, an issue on `oasis-tcs/virtio-spec`, a vote
+request, a ballot of the TC, a merge by the editor, and a release tag. patchtrail follows it
+through the list, the issue's GitHub page, the ballot page and the repository's git history, and
+shows seven stages:
+
+| Stage | What it means | Whose turn |
+|---|---|---|
+| Submitted | The patch is on the list and review goes on. | The reviewers; you when one answers. |
+| Reviewed | Someone else sent a `Reviewed-by` or `Acked-by`. When no mail has come for `settle_days` and there is no issue, patchtrail suggests opening one. | The reviewers; you when review has settled. |
+| Vote requested | An issue exists. It still needs a reply on the list with `Fixes: <issue URL>`, which asks the TC for a ballot. | You, until the `Fixes:` reply is sent; then a TC officer. |
+| Ballot | A TC officer created the ballot. The page shows its opening and closing dates. | The TC. Wait. |
+| Merged | The editor closed the issue, and it carries the release label. | The editor. Wait. |
+| Applied | The commit is on `master` of the spec repository. | Nobody. |
+| Released | A tag of the release, at maturity `cs` or later, contains the commit. | Nobody. |
+
+`ptl show NAME` prints the stage, the issue, whose turn it is, and what to do next. When it is
+your turn, it also prints the texts to paste:
+- the issue's title and description;
+- the reply to the patch that asks for the vote.
+
+The page shows the same on the card and in the Overview tab, with a Copy button for each text and
+a link that opens the new-issue form.
+
+Things to know:
+- **patchtrail never posts or opens anything.** It does not send mail and does not create an
+  issue or a comment. It shows the text; you send it.
+- **The issue must link your latest revision.** The issue's description, not a comment, has to
+  name the latest revision in the list archive. When it names an older one, patchtrail shows a
+  warning; edit the description.
+- **Attach the issue yourself before the vote request.** patchtrail finds an issue from the
+  `Fixes:` line on the list or in a commit message. Before that line exists, link the issue by
+  hand:
+
+      ptl link NAME https://github.com/oasis-tcs/virtio-spec/issues/N
+
+  Then `ptl show NAME` knows the issue and shows the reply to send.
+- **The ballot's result is not public.** The ballot page shows when it opened and closed, never
+  how the TC voted. patchtrail says "closed" and never "passed". A release label on the issue
+  means nothing about the vote: officers add it when they create the ballot.
+- **A closed issue is not always Merged.** An issue that closes without a ballot, for example as
+  a duplicate, is shown as closed without a ballot.
+- **Applied waits for a tag.** A tag can be made without containing a recent commit, and a draft
+  tag (`wd`, `csd`, `csprd`) that contains it is only noted. The patch is Released when a `cs`
+  tag does.
+
+patchtrail asks GitHub only about issues it already knows, so it never searches. Two keys in
+`config.toml` matter here (see [Configuration](#configuration)): `github_token` and `settle_days`
+under `[projects.virtio-spec]`. The full process, with its sources, is in the note:
+`ptl process virtio-spec`.
+
 ## Configuration
 
 `~/.patchtrail/config.toml`, written by `ptl setup`:
@@ -340,6 +429,10 @@ fetch_timeout_hours = 4
 # new mail or a commit brings it back.
 idle_days = 180
 
+# A GitHub token, for virtio spec patches. Optional. Keep config.toml private (chmod 600).
+# Must stay above the first [table] of the file.
+# github_token = "ghp_…"
+
 # Other kernel remotes, if you don't want kernel.org's. Each key is optional.
 # [kernel]
 # mainline = "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
@@ -353,7 +446,18 @@ idle_days = 180
 # repo   = "https://github.com/axboe/liburing.git"
 # branch = "master"
 # tags   = "liburing-*"
+
+# Days without mail after which review of a virtio spec patch counts as settled, and ptl
+# suggests opening an issue.
+# [projects.virtio-spec]
+# settle_days = 7
 ```
+
+`github_token` is optional. patchtrail uses it only to read GitHub issues of virtio spec
+patches. Without it GitHub allows 60 requests an hour, which is enough, because patchtrail
+only asks about issues it already knows. A token raises the limit to 5000. It never gets written to
+the database or the logs, but it is in `config.toml`, so keep that file private:
+`chmod 600 ~/.patchtrail/config.toml`.
 
 patchtrail takes your addresses from the first of these that is set:
 1. `$PATCHTRAIL_FROM` (space-separated)
@@ -395,6 +499,8 @@ A Claude Code skill that does this after every send is in
 Under `~/.patchtrail/` (or `$PATCHTRAIL_HOME`):
 
 - `config.toml`: your settings.
+- `process/<project>.md`: your own process note for a project, if you wrote one (see
+  [Process notes](#process-notes)).
 - `patchtrail.db`: SQLite, with patches, mails, snapshots, read state and fetch runs.
 - `git/linux.git`: a bare clone; everything patchtrail fetches is under `refs/patchtrail/`.
 - `git/stable-queue/`, plus `git/<project>.git` for other projects followed in git.

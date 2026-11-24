@@ -177,3 +177,16 @@ def test_setup_mentions_service(kfix, capsys):
     assert run_setup(seed=None, no_seed=True, do_import=False) == 0
     assert "To fetch every 3 hours and serve the page: ptl service install" in (
         capsys.readouterr().out.splitlines()[-1])
+
+
+def test_template_mentions_github_token(kfix):
+    p = paths()
+    p.home.mkdir(parents=True, exist_ok=True)
+    assert write_default_config(p, ["me@example.org"]) is True
+    text = p.config.read_text()
+    token = '# github_token = "…"   # optional GitHub token; keep this file private (chmod 600)'
+    assert token in text
+    assert "# [projects.virtio-spec]\n# settle_days = 7\n" in text
+    # a top-level key after a table header would land inside that table
+    assert text.index(token) < text.index("# [kernel]")
+    assert text.index("# [kernel]") < text.index("# [projects.virtio-spec]")

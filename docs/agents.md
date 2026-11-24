@@ -30,6 +30,14 @@ Example:
 `stage` and `standing` are null until the first fetch has recorded a state; `project` becomes
 `kernel` and so on once the mail is fetched.
 
+## Spec patches
+
+A patch to the virtio specification (virtio-comment, or virtio-dev alone) is registered like any
+other. After its GitHub issue is opened, link the issue so patchtrail knows it before the
+vote-request reply:
+
+    ptl link <short-name> https://github.com/oasis-tcs/virtio-spec/issues/N
+
 ## From another machine: `POST /api/patches`
 
 If patchtrail runs as a service (`ptl serve`) on another machine, register the patch over HTTP

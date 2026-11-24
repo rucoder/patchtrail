@@ -48,6 +48,12 @@ Which way to register:
 - Otherwise read the `Message-ID:` header of the first mail in the sent mbox or
   `git format-patch` output.
 
+## Spec patches
+
+A patch to the virtio specification (virtio-comment, or virtio-dev alone) is registered the same
+way. Once its GitHub issue is opened, link it so patchtrail knows it before the vote-request
+reply: `ptl link <name> https://github.com/oasis-tcs/virtio-spec/issues/N`.
+
 ## Notes
 
 - It is safe to repeat. If the Message-ID is already registered, nothing is created: new links are

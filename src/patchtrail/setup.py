@@ -62,10 +62,18 @@ interval_hours = 3
 # A local clone of linux.git to seed ~/.patchtrail/git/linux.git from (hardlinks).
 # seed = "~/linux.git"
 
+# A GitHub token raises GitHub's limit from 60 to 5000 requests an hour. Used for virtio spec
+# patches only; this key must stay above the tables below.
+# github_token = "…"   # optional GitHub token; keep this file private (chmod 600)
+
 # Other kernel remotes, if you do not want kernel.org's:
 # [kernel]
 # mainline = "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
 # stable = "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git"
+
+# Virtio spec patches: days without mail before review counts as settled.
+# [projects.virtio-spec]
+# settle_days = 7
 """)
     return True
 
