@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
@@ -81,13 +81,21 @@ describe("Thread", () => {
     expect(text.indexOf("6.1.y backport")).toBeLessThan(text.indexOf("body of b"));
   });
 
-  it("shows the neomutt command as text to select, without a clipboard (plain http)", async () => {
+  it("copies the neomutt command without a clipboard (plain http), and it stays selectable", async () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
-    show([{ label: null, mails: [mail("a")] }], "my-patch");
-    const cmd = await screen.findByText("ptl open my-patch");
-    expect(cmd.className).toContain("cmd");                  // user-select: all
-    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
-    vi.unstubAllGlobals();
+    const exec = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true, writable: true });
+    try {
+      show([{ label: null, mails: [mail("a")] }], "my-patch");
+      const cmd = await screen.findByText("ptl open my-patch");
+      expect(cmd.className).toContain("cmd");                  // user-select: all
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(exec).toHaveBeenCalledWith("copy");
+      expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    } finally {
+      delete (document as { execCommand?: unknown }).execCommand;
+      vi.unstubAllGlobals();
+    }
   });
 
   it("copies the neomutt command when there is a clipboard", async () => {

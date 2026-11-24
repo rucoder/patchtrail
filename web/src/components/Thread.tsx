@@ -4,6 +4,7 @@ import { getMails } from "../api";
 import { classify, foldDiffs } from "../lib/mailtext";
 import { dayTime } from "../lib/time";
 import type { Mail, MailGroup } from "../types";
+import { CopyButton } from "./CopyButton";
 
 const INDENT = 22;
 const MAX_LEVELS = 6;
@@ -62,7 +63,6 @@ export function Thread({ name, tick }: { name: string; tick: number }) {
   const [groups, setGroups] = useState<MailGroup[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toggled, setToggled] = useState<Map<string, boolean>>(new Map());
-  const [copied, setCopied] = useState(false);
   const seq = useRef(0);
   useEffect(() => {
     const s = ++seq.current;
@@ -71,7 +71,6 @@ export function Thread({ name, tick }: { name: string; tick: number }) {
       (e) => { if (s === seq.current) setError(errText(e)); },
     );
   }, [name, tick]);
-  useEffect(() => setCopied(false), [name]);
 
   if (error) return <div className="perr bad" role="alert">{error}</div>;
   if (!groups) return <div className="muted">Loading…</div>;
@@ -80,14 +79,6 @@ export function Thread({ name, tick }: { name: string; tick: number }) {
   const setAll = (v: boolean) => setToggled(new Map(all.map((m) => [m.msgid, v])));
   const allOpen = all.length > 0 && all.every(isOpen);
   const command = `ptl open ${name}`;
-  // Browsers give a page the clipboard only in a secure context: not over plain http from
-  // another machine. The command is selectable text either way.
-  const canCopy = typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
-  const copy = () => {
-    try {
-      navigator.clipboard.writeText(command).then(() => setCopied(true), () => {});
-    } catch { /* refused: the text is still there to select */ }
-  };
   if (all.length === 0) return <div className="muted">No mails yet.</div>;
   return (
     <div className="thread">
@@ -96,7 +87,7 @@ export function Thread({ name, tick }: { name: string; tick: number }) {
         <span className="sp" style={{ flex: 1 }} />
         <span className="muted">Open in neomutt:</span>
         <code className="mono cmd">{command}</code>
-        {canCopy && <button type="button" className="btn" onClick={copy}>{copied ? "Copied" : "Copy"}</button>}
+        <CopyButton key={command} text={command} />
       </div>
       {groups.map((g, gi) => (
         <div key={g.label ?? `series${gi}`}>

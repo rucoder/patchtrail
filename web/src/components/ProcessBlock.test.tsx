@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProcessT } from "../types";
 import { ProcessBlock } from "./ProcessBlock";
@@ -35,6 +35,13 @@ describe("ProcessBlock", () => {
     expect(screen.getByText(/· closed/)).toBeTruthy();
     expect(screen.queryByText(/open until/)).toBeNull();
   });
+  it("says when a ballot's dates are unknown", () => {
+    const a = render(<ProcessBlock process={proc({ ballot: { id: 7, url: "https://b/7", opens: null, closes: null, closed: false } })} />);
+    expect(screen.getByText(/· open, dates unknown/)).toBeTruthy();
+    a.unmount();
+    render(<ProcessBlock process={proc({ ballot: { id: 7, url: "https://b/7", opens: null, closes: null, closed: true } })} />);
+    expect(screen.getByText(/· closed, dates unknown/)).toBeTruthy();
+  });
   it("gives the warning the bad class", () => {
     render(<ProcessBlock process={proc({ warning: "no vote yet" })} />);
     expect(screen.getByText("no vote yet").className).toContain("bad");
@@ -46,13 +53,44 @@ describe("ProcessBlock", () => {
     expect(pres).toEqual(["TITLE TEXT", "BODY TEXT", "REPLY TEXT"]);
     expect(screen.getByText("<m1@x>")).toBeTruthy();
   });
-  it("shows no Copy button without a clipboard, and one with it", () => {
-    vi.stubGlobal("navigator", {});
-    const a = render(<ProcessBlock process={proc()} />);
-    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
-    a.unmount();
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  it("copies with the clipboard when there is one", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<ProcessBlock process={proc()} />);
-    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(3);
+    const buttons = screen.getAllByRole("button", { name: "Copy" });
+    expect(buttons).toHaveLength(3);
+    fireEvent.click(buttons[2]);
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith("REPLY TEXT");
+  });
+  it("shows Copy without a clipboard (plain http) and copies with execCommand", async () => {
+    vi.stubGlobal("navigator", {});
+    const exec = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true, writable: true });
+    try {
+      render(<ProcessBlock process={proc()} />);
+      const buttons = screen.getAllByRole("button", { name: "Copy" });
+      expect(buttons).toHaveLength(3);
+      fireEvent.click(buttons[0]);
+      expect(exec).toHaveBeenCalledWith("copy");
+      expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
+    } finally {
+      delete (document as { execCommand?: unknown }).execCommand;
+    }
+  });
+  it("says Copied only when the copy worked", async () => {
+    vi.stubGlobal("navigator", {});
+    const exec = vi.fn(() => false);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true, writable: true });
+    try {
+      render(<ProcessBlock process={proc()} />);
+      fireEvent.click(screen.getAllByRole("button", { name: "Copy" })[0]);
+      expect(exec).toHaveBeenCalledWith("copy");
+      expect(await screen.findByRole("button", { name: "Copy failed" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+    } finally {
+      delete (document as { execCommand?: unknown }).execCommand;
+    }
   });
 });

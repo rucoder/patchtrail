@@ -1,24 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { useState } from "react";
 import { clock, short } from "../lib/time";
 import type { ProcessT } from "../types";
-
-// Browsers give a page the clipboard only in a secure context: not over plain http from
-// another machine. The text is selectable either way.
-const canCopy = () => typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
+import { CopyButton } from "./CopyButton";
 
 function Text({ label, text }: { label: React.ReactNode; text: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    try {
-      navigator.clipboard.writeText(text).then(() => setCopied(true), () => {});
-    } catch { /* refused: the text is still there to select */ }
-  };
   return (
     <div className="ptext">
       <div className="thead" style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <span className="muted">{label}</span>
-        {canCopy() && <button type="button" className="btn" onClick={copy}>{copied ? "Copied" : "Copy"}</button>}
+        <CopyButton text={text} />
       </div>
       <pre className="mb">{text}</pre>
     </div>
@@ -43,9 +33,9 @@ export function ProcessBlock({ process: p }: { process: ProcessT }) {
       {ballot && (
         <div>
           <a href={ballot.url} target="_blank" rel="noopener noreferrer">Ballot #{ballot.id}</a>
-          {ballot.closed
-            ? <> · closed{ballot.closes !== null && <> {at(ballot.closes)}</>}</>
-            : ballot.closes !== null && <> · open until {at(ballot.closes)}</>}
+          {ballot.closes === null
+            ? <> · {ballot.closed ? "closed" : "open"}, dates unknown</>
+            : ballot.closed ? <> · closed {at(ballot.closes)}</> : <> · open until {at(ballot.closes)}</>}
         </div>
       )}
       {(p.label || p.draft_tag) && (
