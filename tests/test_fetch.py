@@ -898,3 +898,23 @@ def test_unskip_made_during_the_repos_phase_survives_the_fetch(conn, cfgp):
               trails={"kernel": UnskipDuringRepos(TrailResult(fragment=fragment))},
               search=nosearch)
     assert snapshot.latest(conn, pid)[2]["branches"]["6.1"]["c" * 12]["state"] == "not_fetched"
+
+
+def test_reevaluate_records_nothing_new(conn, cfgp):
+    from patchtrail.fetch import reevaluate
+    pid = kernel_patch(conn)
+    src = FakeSource({"a@x": [make_mail("a@x")]})
+    run_fetch(*cfgp, "cli", source=src, trails={"kernel": FakeTrail()}, search=nosearch)
+    assert reevaluate(conn, *cfgp, pid) is None
+    assert "process" not in snapshot.latest(conn, pid)[2]
+
+
+def test_previous_carries_the_process_record():
+    from patchtrail.fetch import _previous
+    from patchtrail.projects.base import PatchView
+    view = PatchView("1", "n", "mine", "x", [], 0, "s", "a", [], False, frozenset(), False, {},
+                     prev_state={"process": {"issue": 3}, "hint": "h"})
+    assert _previous(view)["process"] == {"issue": 3}
+    view = PatchView("1", "n", "mine", "kernel", [], 0, "s", "a", [], False, frozenset(), False,
+                     {}, prev_state={"hint": "h"})
+    assert "process" not in _previous(view)

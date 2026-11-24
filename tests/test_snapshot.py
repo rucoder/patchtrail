@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 from patchtrail import store
-from patchtrail.mail import Standing
+from patchtrail.mail import MailInfo, Standing
 from patchtrail.projects import get_project
-from patchtrail.snapshot import (changes, compose_state, history, latest, mark_read, mark_unread,
-                                 record, since_read, stage_of, unread)
+from patchtrail.snapshot import (Change, changes, compose_state, history, latest, mark_read, mark_unread,
+                                 record, since_read, stage_of, unread, _dump, flag_view)
 
 
 def st(**kw):
@@ -123,3 +123,86 @@ def test_trailers_stay_when_the_patch_is_applied():               # final review
     assert [c.field for c in changes(reviewed, applied)] == ["stage", "standing", "mail"]
     assert all(not change_line(None, c).startswith("trailers") for c in changes(reviewed, applied)
                if c.field != "mail")
+
+
+def _mi(msgid):
+    return MailInfo(msgid, None, 0, "A", "a@x", "s", False, (), False, (), None, ())
+
+
+_GOLD_FRAGMENT = {
+    "commits": [{"sha": "0659e44ce739" + "0" * 28, "subject": "io_uring: fix", "where": "upstream",
+                 "stage": "released", "release": "v7.3", "cc": None, "fixes": [], "stable": True}],
+    "branches": {"6.6": {"0659e44ce739": {"state": "queued", "tag": None, "detail": ["queued"],
+                                          "prereqs": []}}},
+    "failed": {}, "hint": "a hint"}
+_GOLD_KERNEL = (
+    '{"branches": {"6.6": {"0659e44ce739": {"detail": ["queued"], "prereqs": [], "state": '
+    '"queued", "tag": null}}}, "closed": null, "closed_note": null, "commits": [{"cc": null, '
+    '"fixes": [], "release": "v7.3", "sha": "0659e44ce7390000000000000000000000000000", '
+    '"stable": true, "stage": "released", "subject": "io_uring: fix", "where": "upstream"}], '
+    '"failed": {}, "finished": false, "hint": "a hint", "mails": ["a", "b"], "stage": '
+    '"backports", "standing": {"kind": "applied", "since": 1000, "text": "APPLIED by Jens '
+    'Axboe, 1970-01-01", "who": "Jens Axboe"}, "trailers": ["Reviewed-by: X"]}')
+_GOLD_QEMU = (
+    '{"branches": {}, "closed": null, "closed_note": null, "commits": [], "failed": {}, '
+    '"finished": true, "hint": null, "mails": ["a", "b"], "stage": "accepted", "standing": '
+    '{"kind": "applied", "since": 1000, "text": "APPLIED by Jens Axboe, 1970-01-01", "who": '
+    '"Jens Axboe"}, "trailers": ["Reviewed-by: X"]}')
+
+
+def test_classic_state_golden():
+    s = Standing("applied", "Jens Axboe", 1000, ("Reviewed-by: X",))
+    empty = {"commits": [], "branches": {}, "failed": {}, "hint": None}
+    for name, frag, gold in (("kernel", _GOLD_FRAGMENT, _GOLD_KERNEL), ("qemu", empty, _GOLD_QEMU)):
+        state = compose_state(project=get_project(name), standing=s,
+                              mails=[_mi("b"), _mi("a")], fragment=frag, manual_applied=False,
+                              closed=None, closed_note=None)
+        assert _dump(state) == gold
+
+
+def test_state_without_process_serializes_as_before():
+    state = compose_state(project=get_project("kernel"), standing=Standing("waiting_reply", "", 5),
+                          mails=[_mi("a")], fragment={"commits": [], "branches": {}, "failed": {},
+                                                      "hint": None},
+                          manual_applied=False, closed=None, closed_note=None)
+    assert set(state) == {"stage", "closed", "closed_note", "standing", "trailers", "mails",
+                          "commits", "branches", "failed", "hint", "finished"}
+    frag = {"commits": [], "branches": {}, "failed": {}, "hint": None, "process": {}}
+    again = compose_state(project=get_project("kernel"), standing=Standing("waiting_reply", "", 5),
+                          mails=[_mi("a")], fragment=frag, manual_applied=False, closed=None,
+                          closed_note=None)
+    assert _dump(again) == _dump(state)
+
+
+def _proc(**kw):
+    base = {"issue": None, "issue_state": None, "label": None, "body_names_latest": None,
+            "vote_requested": False, "ballot": None, "draft_tag": None, "turn": None,
+            "texts": {"reply_text": "a"}, "warning": None, "comments_seen": 0}
+    base.update(kw)
+    return base
+
+
+def test_process_flagged_keys():
+    old = st(process=_proc(issue=1))
+    quiet = st(process=_proc(issue=1, texts={"reply_text": "b"}, warning="w", comments_seen=3))
+    assert changes(old, quiet) == []
+    assert flag_view(old) == flag_view(quiet)
+    assert changes(old, st(process=_proc(issue=2))) == [Change("process:issue", 1, 2, True)]
+    assert flag_view(old) != flag_view(st(process=_proc(issue=2)))
+
+
+def test_old_state_without_process():
+    assert changes(st(), st()) == []
+    new = st(process=_proc(issue=4))
+    assert changes(st(), new) == [Change("process:issue", None, 4, True)]
+
+
+def test_pick_stage_in_compose_state():
+    from patchtrail.projects import Project
+    proj = Project("x", ("a", "b"), None, pick_stage=lambda i: "b" if i.fragment.get("go") else "a")
+    kw = dict(project=proj, standing=Standing("waiting_reply", "", 5), mails=[_mi("a")],
+              manual_applied=False, closed=None, closed_note=None)
+    base = {"commits": [], "branches": {}, "failed": {}, "hint": None}
+    assert compose_state(fragment={**base, "go": 1, "process": {"issue": 3}}, **kw)["process"] \
+        == {"issue": 3}
+    assert compose_state(fragment=base, **kw)["stage"] == "a"

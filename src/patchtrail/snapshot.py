@@ -7,13 +7,19 @@ from dataclasses import dataclass
 from typing import Any
 
 from patchtrail.mail import MailInfo, Standing
-from patchtrail.projects import STAGES, Project
+from patchtrail.projects import STAGES, Project, StageInput
 
 _DONE_BRANCH = {"released", "not_affected", "skipped"}
+PROCESS_FLAGS = ("issue", "issue_state", "label", "body_names_latest", "vote_requested",
+                 "ballot", "draft_tag", "turn")
 
 
 def stage_of(project: Project, standing: Standing, trailers: list[str], commits: list[dict],
-             manual_applied: bool) -> str:
+             manual_applied: bool, fragment: dict | None = None) -> str:
+    if project.pick_stage is not None:
+        stage = project.pick_stage(StageInput(standing, trailers, commits, manual_applied,
+                                              fragment or {}))
+        return stage if stage in project.stages else project.stages[0]
     n = 0                                            # index into STAGES
     if trailers:
         n = 1
@@ -35,12 +41,12 @@ def compose_state(*, project: Project, standing: Standing, mails: list[MailInfo]
     trailers = sorted(set(standing.tags))
     commits = list(fragment.get("commits", []))
     branches = fragment.get("branches", {})
-    stage = stage_of(project, standing, trailers, commits, manual_applied)
+    stage = stage_of(project, standing, trailers, commits, manual_applied, fragment)
     all_branches_done = all(e["state"] in _DONE_BRANCH
                             for per in branches.values() for e in per.values())
     finished = ((stage == project.stages[-1] and all_branches_done)
                 or (stage == "released" and not any(c.get("stable") for c in commits)))
-    return {
+    state = {
         "stage": stage,
         "closed": closed,
         "closed_note": closed_note,
@@ -54,10 +60,13 @@ def compose_state(*, project: Project, standing: Standing, mails: list[MailInfo]
         "hint": fragment.get("hint"),
         "finished": finished,
     }
+    if fragment.get("process"):
+        state["process"] = dict(fragment["process"])
+    return state
 
 
 def flag_view(state: dict) -> dict:
-    return {
+    view = {
         "stage": state["stage"],
         "closed": state["closed"],
         "standing": [state["standing"]["kind"], state["standing"]["who"]],
@@ -69,6 +78,9 @@ def flag_view(state: dict) -> dict:
                      for s, per in state["branches"].items()},
         "failed": sorted(state["failed"]),
     }
+    if "process" in state:
+        view["process"] = {k: state["process"].get(k) for k in PROCESS_FLAGS}
+    return view
 
 
 def _dump(state: dict) -> str:
@@ -154,6 +166,13 @@ def changes(old: dict | None, new: dict) -> list[Change]:
         if eo != en:
             out.append(Change(f"failed:{series}", eo and eo.get("date"), en and en.get("date"),
                               (eo is None) != (en is None)))
+    po, pn = old.get("process") or {}, new.get("process") or {}
+    for key in PROCESS_FLAGS:
+        vo, vn = po.get(key), pn.get(key)
+        if key == "vote_requested":
+            vo, vn = bool(vo), bool(vn)
+        if vo != vn:
+            out.append(Change(f"process:{key}", vo, vn, True))
     return out
 
 

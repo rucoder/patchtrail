@@ -8,7 +8,8 @@ from patchtrail import snapshot, store, views
 NOW = epoch("2026-11-20")
 CARD_KEYS = {"name", "project", "relation", "subject", "stage", "stages", "closed", "closed_note",
              "hidden", "standing", "your_turn", "unread", "unread_changes", "links", "note",
-             "pills", "finished", "finished_at", "idle", "last_activity", "version", "fetched"}
+             "pills", "finished", "finished_at", "idle", "last_activity", "version", "fetched",
+             "changed_at", "process_hint"}
 
 
 def _card(conn, name, **kw):
@@ -313,3 +314,52 @@ def test_applied_step_note(conn, where, stage, release, project, note):
     snapshot.record(conn, pid, _state("accepted", ["p@x"], "t", commits=commits), 5)
     steps = views.detail(conn, store.get_patch(conn, "p"), frozenset(), now=NOW)["steps"]
     assert next(s for s in steps if s["stage"] == "applied")["note"] == note
+
+
+def test_card_unknown_stage_falls_back(conn):
+    pid = _new(conn, "odd")
+    snapshot.record(conn, pid, _state("ballot", ["odd@x"], "t"), 5)
+    c = _card(conn, "odd")
+    assert c["stage"] == "submitted" and c["stages"][0] == "submitted"
+
+
+def test_card_changed_at(conn):
+    pid = _new(conn, "ch")
+    assert _card(conn, "ch")["changed_at"] is None
+    snapshot.record(conn, pid, _state("submitted", ["ch@x"], "t"), 5)
+    snapshot.record(conn, pid, _state("reviewed", ["ch@x"], "t"), 9)
+    c = _card(conn, "ch")
+    assert c["changed_at"] == 9 and c["process_hint"] is None
+    st = _state("submitted", ["ch@x"], "t")
+    st["process"] = {"issue": 1}
+    st["hint"] = "open an issue"
+    snapshot.record(conn, pid, st, 12)
+    assert _card(conn, "ch")["process_hint"] == "open an issue"
+
+
+def test_projects_list(conn):
+    _new(conn, "foo", project="foo-devel")
+    out = views.projects(conn, None)
+    by = {p["name"]: p for p in out}
+    assert [p["name"] for p in out] == sorted(by)
+    assert by["kernel"]["stages"][0] == {"id": "submitted", "title": "Submitted"}
+    assert by["kernel"]["stages"][-1] == {"id": "backports", "title": "Backports"}
+    assert [s["id"] for s in by["foo-devel"]["stages"]] == ["submitted", "reviewed", "accepted"]
+    assert by["foo-devel"]["process"] is None
+
+
+def test_steps_use_project_step_notes(conn, monkeypatch):
+    from patchtrail import projects
+    p = projects.Project("notey", ("submitted", "reviewed"), None,
+                         step_notes=lambda state: {"reviewed": "from the hook"})
+    monkeypatch.setitem(projects._REGISTRY, "notey", p)
+    pid = _new(conn, "n", project="notey")
+    snapshot.record(conn, pid, _state("reviewed", ["n@x"], "t"), 5)
+    steps = views.detail(conn, store.get_patch(conn, "n"), frozenset(), now=NOW)["steps"]
+    assert [s["note"] for s in steps] == [None, "from the hook"]
+
+
+def test_process_change_line_falls_back(conn):
+    from patchtrail import render
+    c = snapshot.Change("process:issue", None, 2, True)
+    assert render.change_line(conn, c) == "process:issue: – → 2"

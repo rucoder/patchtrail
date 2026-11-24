@@ -512,3 +512,14 @@ def test_wheel_contains_bundle(tmp_path):
                    capture_output=True)
     [wheel] = tmp_path.glob("patchtrail-*.whl")
     assert "patchtrail/web/dist/index.html" in zipfile.ZipFile(wheel).namelist()
+
+
+def test_get_projects(app):
+    r, j = call(app, "GET", "/api/projects")
+    assert r.status == 200
+    by = {p["name"]: p for p in j["projects"]}
+    assert {"kernel", "qemu", "grub", "erofs-utils", "liburing"} <= set(by)
+    assert by["qemu"]["stages"] == [{"id": "submitted", "title": "Submitted"},
+                                    {"id": "reviewed", "title": "Reviewed"},
+                                    {"id": "accepted", "title": "Accepted"}]
+    assert by["qemu"]["process"] is None

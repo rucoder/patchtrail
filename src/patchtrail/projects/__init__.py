@@ -4,12 +4,13 @@
 from functools import partial
 
 from patchtrail.config import Config, Paths
-from patchtrail.projects.base import (GIT, MAIL_ONLY, STAGES, PatchView, Progress,
-                                      Project, Trail, TrailResult)
+from patchtrail.projects.base import (GIT, MAIL_ONLY, STAGES, TITLES, PatchView, Progress,
+                                      Project, StageInput, Trail, TrailResult)
 from patchtrail.projects.generic import mail_only
 
-__all__ = ["GIT", "MAIL_ONLY", "STAGES", "PatchView", "Progress", "Project", "Trail",
-           "TrailResult", "DEFAULT_GIT", "get_project", "detect_project"]
+__all__ = ["GIT", "MAIL_ONLY", "STAGES", "TITLES", "PatchView", "Progress", "Project",
+           "StageInput", "Trail", "TrailResult", "DEFAULT_GIT", "get_project", "detect_project",
+           "registered"]
 
 DEFAULT_GIT = {
     "erofs-utils": {
@@ -40,6 +41,10 @@ _REGISTRY = {
 
 _EROFS = "linux-erofs@lists.ozlabs.org"
 _KERNEL_DOMAINS = ("@vger.kernel.org", "@lists.infradead.org", "@lists.linux.dev")
+
+
+def registered() -> list[str]:
+    return sorted(_REGISTRY)
 
 
 def get_project(name: str) -> Project:

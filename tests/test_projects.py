@@ -31,3 +31,21 @@ def test_stages():
     assert get_project("unknown").stages == STAGES[:3]
     assert get_project("kernel").trail is not None
     assert get_project("erofs-utils").trail is not None
+
+
+def test_titles():
+    from patchtrail.projects import Project
+    assert get_project("kernel").title("released") == "Released"
+    assert Project("x", ("a_b",), None).title("a_b") == "A b"
+    assert Project("x", ("a_b",), None, titles={"a_b": "Ab!"}).title("a_b") == "Ab!"
+
+
+def test_pick_stage_hook():
+    from patchtrail.mail import Standing
+    from patchtrail.projects import Project
+    from patchtrail.snapshot import stage_of
+    s = Standing("waiting_reply", "", 0)
+    p = Project("x", ("a", "b"), None, pick_stage=lambda i: "b")
+    assert stage_of(p, s, [], [], False) == "b"
+    p = Project("x", ("a", "b"), None, pick_stage=lambda i: "zzz")
+    assert stage_of(p, s, [], [], False) == "a"

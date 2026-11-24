@@ -158,8 +158,11 @@ def _empty() -> dict:
 def _previous(view: PatchView) -> dict:
     """The trail fragment of the patch's last snapshot."""
     prev = view.prev_state or {}
-    return {"commits": prev.get("commits", []), "branches": prev.get("branches", {}),
-            "failed": prev.get("failed", {}), "hint": prev.get("hint")}
+    fragment = {"commits": prev.get("commits", []), "branches": prev.get("branches", {}),
+                "failed": prev.get("failed", {}), "hint": prev.get("hint")}
+    if prev.get("process"):
+        fragment["process"] = prev["process"]
+    return fragment
 
 
 def _apply_skips(fragment: dict, skips: frozenset[str]) -> dict:

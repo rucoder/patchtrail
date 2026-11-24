@@ -183,6 +183,8 @@ class App:
         m, n = req.method, len(parts)
         if m == "GET" and parts == ["status"]:
             return _json(200, self._status(conn))
+        if m == "GET" and parts == ["projects"]:
+            return _json(200, {"projects": views.projects(conn, self.paths)})
         if m == "POST" and parts == ["fetch"]:
             self._body(req)
             try:

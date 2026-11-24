@@ -6,7 +6,7 @@ import time
 from patchtrail import render, snapshot, store
 from patchtrail.config import Config
 from patchtrail.mail import text_body
-from patchtrail.projects import get_project
+from patchtrail.projects import get_project, registered
 
 _TONE = {"released": "ok", "in_branch": "ok", "queued": "ok", "applies": "ok",
          "applies_after_queue": "warn", "backport_sent": "warn", "conflict": "bad",
@@ -65,6 +65,21 @@ def run_log(conn, run_id: int, after: int) -> dict | None:
     return {"lines": [{"n": r[0], "at": r[1], "line": r[2]} for r in rows]}
 
 
+# --- projects -----------------------------------------------------------------
+
+def projects(conn, paths) -> list[dict]:
+    """The registry's projects and every project a patch names, sorted by name. paths is for
+    the process notes (not read yet)."""
+    names = set(registered()) | {r[0] for r in conn.execute(
+        "SELECT DISTINCT project FROM patches WHERE project IS NOT NULL")}
+    out = []
+    for name in sorted(names):
+        p = get_project(name)
+        out.append({"name": name, "process": None,
+                    "stages": [{"id": s, "title": p.title(s)} for s in p.stages]})
+    return out
+
+
 # --- cards --------------------------------------------------------------------
 
 def _series_key(series: str):
@@ -113,7 +128,8 @@ def card(conn, row, mine, *, now: int, idle_days: int) -> dict:
     return {
         "name": row["name"], "project": row["project"], "relation": row["relation"],
         "subject": store.display_subject(conn, pid),
-        "stage": state["stage"] if state else stages[0], "stages": stages,
+        "stage": state["stage"] if state and state["stage"] in stages else stages[0],
+        "stages": stages,
         "closed": row["closed"], "closed_note": row["closed_note"],
         "hidden": bool(row["hidden"]),
         "standing": standing, "your_turn": standing["kind"] == "your_turn",
@@ -128,6 +144,8 @@ def card(conn, row, mine, *, now: int, idle_days: int) -> dict:
         "last_activity": newest_mail,
         "version": newest["version"] if newest else 1,
         "fetched": last is not None,
+        "changed_at": last[1] if last else None,
+        "process_hint": state["hint"] if state and "process" in state else None,
     }
 
 
@@ -157,7 +175,7 @@ def _steps(conn, row, state, stages, revs) -> list[dict]:
     pid = row["id"]
     seen = {r[0] for r in conn.execute(
         "SELECT json_extract(state, '$.stage') FROM snapshots WHERE patch_id=?", (pid,))}
-    seen.add(state["stage"] if state else stages[0])
+    seen.add(state["stage"] if state and state["stage"] in stages else stages[0])
     cur = stages.index(state["stage"]) if state and state["stage"] in stages else 0
     taken = [(stages.index(s), t) for s, t in conn.execute(
         "SELECT json_extract(state, '$.stage'), taken_at FROM snapshots WHERE patch_id=? "
@@ -166,7 +184,8 @@ def _steps(conn, row, state, stages, revs) -> list[dict]:
     commits = state["commits"] if state else []
     settled = [e["state"] in _SETTLED for per in (state["branches"] if state else {}).values()
                for e in per.values()]
-    notes = {
+    project = get_project(row["project"])
+    notes = project.step_notes(state or {}) if project.step_notes else {
         "accepted": row["tree_branch"],
         "applied": _applied_note(commits),
         "released": commits[-1].get("release") if commits else None,

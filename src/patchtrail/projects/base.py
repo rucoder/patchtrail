@@ -7,11 +7,13 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from patchtrail.config import Config, Paths
-from patchtrail.mail import MailInfo
+from patchtrail.mail import MailInfo, Standing
 
 STAGES = ("submitted", "reviewed", "accepted", "applied", "released", "backports")
 MAIL_ONLY = STAGES[:3]
 GIT = STAGES[:5]
+TITLES = {"submitted": "Submitted", "reviewed": "Reviewed", "accepted": "Accepted",
+          "applied": "Applied", "released": "Released", "backports": "Backports"}
 
 
 @dataclass
@@ -60,7 +62,24 @@ class Trail(ABC):
 
 
 @dataclass(frozen=True)
+class StageInput:
+    """What a project's pick_stage reads to place a patch."""
+    standing: Standing
+    trailers: list[str]
+    commits: list[dict]
+    manual_applied: bool
+    fragment: dict
+
+
+@dataclass(frozen=True)
 class Project:
     name: str
     stages: tuple[str, ...]
     trail: Callable[[Paths, Config], Trail] | None
+    titles: dict[str, str] | None = None
+    pick_stage: Callable[[StageInput], str] | None = None
+    step_notes: Callable[[dict], dict[str, str | None]] | None = None
+
+    def title(self, stage_id: str) -> str:
+        return ((self.titles or {}).get(stage_id) or TITLES.get(stage_id)
+                or stage_id.replace("_", " ").capitalize())
