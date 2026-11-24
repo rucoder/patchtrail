@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-export type Tab = "overview" | "thread" | "history";
+export type Tab = "overview" | "thread" | "history" | "process";
 export type Route = { name: string | null; tab: Tab };
 
 export function parseRoute(pathname: string): Route {
@@ -14,7 +14,7 @@ export function parseRoute(pathname: string): Route {
     return none;
   }
   if (segs.length === 2) return { name, tab: "overview" };
-  if (segs[2] === "thread" || segs[2] === "history") return { name, tab: segs[2] };
+  if (segs[2] === "thread" || segs[2] === "history" || segs[2] === "process") return { name, tab: segs[2] };
   return none;
 }
 

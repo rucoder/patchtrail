@@ -51,3 +51,7 @@ export function act(
   if (action === "setNote") return call<Card>("PUT", `${base}/note`, body);
   return call<Card>("POST", `${base}/${action}`, body);
 }
+
+export type ProcessNote = { project: string; source: "shipped" | "user"; text: string; sections: string[] };
+export const getProcess = (project: string) =>
+  call<ProcessNote>("GET", `/api/projects/${enc(project)}/process`);

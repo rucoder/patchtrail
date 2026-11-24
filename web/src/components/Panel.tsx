@@ -7,6 +7,7 @@ import type { Tab } from "../lib/route";
 import type { Card, Detail } from "../types";
 import { History } from "./History";
 import { Overview } from "./Overview";
+import { Process } from "./Process";
 import { PanelHeader } from "./PanelHeader";
 import { Thread } from "./Thread";
 
@@ -106,6 +107,7 @@ function Open({ name, tab, height, onResize, onResizeEnd }: Props & { name: stri
     ["overview", "Overview"],
     ["thread", <>Thread{detail ? ` · ${threadN}` : ""}{detail?.thread.some((m) => m.new) && <> <span className="dot" /></>}</>],
     ["history", "History"],
+    ["process", "Process"],
   ];
   return (
     <>
@@ -126,7 +128,9 @@ function Open({ name, tab, height, onResize, onResizeEnd }: Props & { name: stri
           ))}
         </div>
         <div className="pbody">
-          {!detail ? (
+          {tab === "process" && head ? (
+            <Process card={head} />
+          ) : !detail ? (
             !error && <div className="muted">Loading…</div>
           ) : tab === "overview" ? (
             <Overview d={detail} card={head ?? detail} act={act} />

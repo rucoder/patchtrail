@@ -117,8 +117,8 @@ export function App() {
   );
 
   const state: AppState = useMemo(
-    () => ({ status, patches, filters, route, navigate, reloadPatches, runAction, clockOffset }),
-    [status, patches, filters, route, navigate, reloadPatches, runAction, clockOffset],
+    () => ({ status, patches, projects, filters, route, navigate, reloadPatches, runAction, clockOffset }),
+    [status, patches, projects, filters, route, navigate, reloadPatches, runAction, clockOffset],
   );
   const shown = useMemo(() => visible(patches, filters), [patches, filters]);
 

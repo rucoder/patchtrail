@@ -3,11 +3,12 @@
 import { createContext, useContext } from "react";
 import type { Filters } from "./lib/filters";
 import type { Route } from "./lib/route";
-import type { Action, Card, Status } from "./types";
+import type { Action, Card, ProjectT, Status } from "./types";
 
 export type AppState = {
   status: Status | null;
   patches: Card[]; // all of them, hidden and closed included
+  projects: ProjectT[];
   filters: Filters;
   route: Route;
   clockOffset: number; // server clock minus the browser clock, seconds

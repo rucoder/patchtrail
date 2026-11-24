@@ -4,6 +4,7 @@ import type { ActFn } from "../lib/panel";
 import { clock, short } from "../lib/time";
 import type { BranchRow, Card, Detail } from "../types";
 import { LinksNote } from "./LinksNote";
+import { ProcessBlock } from "./ProcessBlock";
 
 const PREREQ_SHOWN = 8;
 const TONE: Record<BranchRow["tone"], string> = { ok: "ok", warn: "warn", bad: "bad", na: "muted" };
@@ -97,6 +98,7 @@ export function Overview({ d, card, act }: { d: Detail; card: Card; act: ActFn }
   const kernel = d.project === "kernel" || d.branches.length > 0;
   return (
     <>
+      {d.process && <ProcessBlock process={d.process} />}
       <div className="trail">
         {d.steps.map((s) => (
           <div key={s.stage} className={s.state === "done" ? "step d" : s.state === "skipped" ? "step skip" : "step"}>

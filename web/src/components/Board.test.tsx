@@ -12,7 +12,7 @@ import { Board } from "./Board";
 const navigate = vi.fn();
 function board(cards: Card[], routeName: string | null = null, order: string[] = []) {
   const state: AppState = {
-    status: status(), patches: cards, filters: defaultFilters,
+    status: status(), patches: cards, projects: [], filters: defaultFilters,
     route: { name: routeName, tab: "overview" }, clockOffset: 0, navigate,
     reloadPatches: async () => {}, runAction: async () => card("x"),
   };

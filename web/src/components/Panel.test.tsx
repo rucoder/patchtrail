@@ -18,7 +18,7 @@ const runAction = vi.fn();
 function open(c: Card, d: Detail, tab: Tab = "overview") {
   getPatch.mockResolvedValue(d);
   const state: AppState = {
-    status: status(), patches: [c], filters: defaultFilters, route: { name: c.name, tab }, clockOffset: 0,
+    status: status(), patches: [c], projects: [], filters: defaultFilters, route: { name: c.name, tab }, clockOffset: 0,
     navigate, reloadPatches: async () => {}, runAction,
   };
   return render(
@@ -36,7 +36,7 @@ beforeEach(() => {
 describe("Panel", () => {
   it("renders nothing without a selection", () => {
     const state: AppState = {
-      status: status(), patches: [], filters: defaultFilters, route: { name: null, tab: "overview" },
+      status: status(), patches: [], projects: [], filters: defaultFilters, route: { name: null, tab: "overview" },
       clockOffset: 0, navigate, reloadPatches: async () => {}, runAction,
     };
     const { container } = render(<AppContext.Provider value={state}><Panel height={300} onResize={() => {}} onResizeEnd={() => {}} /></AppContext.Provider>);
@@ -164,7 +164,7 @@ describe("Panel", () => {
   it("shows a load error", async () => {
     getPatch.mockRejectedValue(new api.ApiError(404, "no such patch", null));
     const state: AppState = {
-      status: status(), patches: [], filters: defaultFilters, route: { name: "zz", tab: "overview" },
+      status: status(), patches: [], projects: [], filters: defaultFilters, route: { name: "zz", tab: "overview" },
       clockOffset: 0, navigate, reloadPatches: async () => {}, runAction,
     };
     render(<AppContext.Provider value={state}><Panel height={300} onResize={() => {}} onResizeEnd={() => {}} /></AppContext.Provider>);

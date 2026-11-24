@@ -10,7 +10,7 @@ describe("route", () => {
     expect(parseRoute("/p/iowq-cpuset/history")).toEqual({ name: "iowq-cpuset", tab: "history" });
   });
   it("round trips", () => {
-    for (const p of ["/", "/p/a", "/p/a/thread", "/p/a/history"]) {
+    for (const p of ["/", "/p/a", "/p/a/thread", "/p/a/history", "/p/a/process"]) {
       expect(routePath(parseRoute(p))).toBe(p);
     }
   });
