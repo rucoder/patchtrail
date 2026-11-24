@@ -27,6 +27,7 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 from patchtrail import __version__, actions, db, fetch, views
 from patchtrail.actions import ActionError
 from patchtrail.config import Config, Paths, my_addresses
+from patchtrail.projects import notes
 from patchtrail.service import Runner, Scheduler
 from patchtrail.sources import lore
 
@@ -185,6 +186,12 @@ class App:
             return _json(200, self._status(conn))
         if m == "GET" and parts == ["projects"]:
             return _json(200, {"projects": views.projects(conn, self.paths)})
+        if m == "GET" and n == 3 and parts[0] == "projects" and parts[2] == "process":
+            note = notes.note_for(parts[1], self.paths)
+            if note is None:
+                return _error(404, f"no process note for {parts[1]}")
+            return _json(200, {"project": parts[1], "source": note[1], "text": note[0],
+                               "sections": notes.sections(note[0])})
         if m == "POST" and parts == ["fetch"]:
             self._body(req)
             try:

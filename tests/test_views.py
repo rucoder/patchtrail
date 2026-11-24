@@ -4,6 +4,7 @@ from conftest import _add_patch, _state, epoch
 from mails import make_mail
 
 from patchtrail import snapshot, store, views
+from patchtrail.config import paths
 
 NOW = epoch("2026-11-20")
 CARD_KEYS = {"name", "project", "relation", "subject", "stage", "stages", "closed", "closed_note",
@@ -339,13 +340,13 @@ def test_card_changed_at(conn):
 
 def test_projects_list(conn):
     _new(conn, "foo", project="foo-devel")
-    out = views.projects(conn, None)
+    out = views.projects(conn, paths())
     by = {p["name"]: p for p in out}
     assert [p["name"] for p in out] == sorted(by)
     assert by["kernel"]["stages"][0] == {"id": "submitted", "title": "Submitted"}
     assert by["kernel"]["stages"][-1] == {"id": "backports", "title": "Backports"}
     assert [s["id"] for s in by["foo-devel"]["stages"]] == ["submitted", "reviewed", "accepted"]
-    assert by["foo-devel"]["process"] is None
+    assert by["foo-devel"]["process"] == "shipped"
 
 
 def test_steps_use_project_step_notes(conn, monkeypatch):

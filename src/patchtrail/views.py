@@ -6,7 +6,7 @@ import time
 from patchtrail import render, snapshot, store
 from patchtrail.config import Config
 from patchtrail.mail import text_body
-from patchtrail.projects import get_project, registered
+from patchtrail.projects import get_project, notes, registered
 
 _TONE = {"released": "ok", "in_branch": "ok", "queued": "ok", "applies": "ok",
          "applies_after_queue": "warn", "backport_sent": "warn", "conflict": "bad",
@@ -68,14 +68,15 @@ def run_log(conn, run_id: int, after: int) -> dict | None:
 # --- projects -----------------------------------------------------------------
 
 def projects(conn, paths) -> list[dict]:
-    """The registry's projects and every project a patch names, sorted by name. paths is for
-    the process notes (not read yet)."""
+    """The registry's projects and every project a patch names, sorted by name, each with the
+    source of its process note."""
     names = set(registered()) | {r[0] for r in conn.execute(
         "SELECT DISTINCT project FROM patches WHERE project IS NOT NULL")}
     out = []
     for name in sorted(names):
         p = get_project(name)
-        out.append({"name": name, "process": None,
+        note = notes.note_for(name, paths)
+        out.append({"name": name, "process": note[1] if note else None,
                     "stages": [{"id": s, "title": p.title(s)} for s in p.stages]})
     return out
 

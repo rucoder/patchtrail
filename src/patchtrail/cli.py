@@ -11,10 +11,11 @@ import time
 from importlib import resources
 from pathlib import Path
 
-from patchtrail import __version__, actions, db, render, snapshot, store
+from patchtrail import __version__, actions, db, render, snapshot, store, views
 from patchtrail.config import load_config, my_addresses, paths
 from patchtrail.fetch import Busy, locked, reevaluate, run_fetch
 from patchtrail.importer import import_old
+from patchtrail.projects import notes
 from patchtrail.projects.kernel import KernelTrail
 from patchtrail.projects.kernel.backport import make_backport
 from patchtrail.projects.kernel.queue import StableQueue
@@ -79,6 +80,24 @@ def cmd_show(args, conn, cfg, mine) -> int:
     for r in _patches(conn, args.names):
         _print(render.show_lines(conn, r, mine))
         print()
+    return 0
+
+
+def cmd_process(args, conn, cfg, mine) -> int:
+    if args.name is None:
+        for p in views.projects(conn, paths()):
+            print(f"{p['name']:<14} {p['process'] or 'none'}")
+        return 0
+    project = args.name
+    if project not in {p["name"] for p in views.projects(conn, paths())}:
+        row = store.get_patch(conn, args.name)
+        if row is None:
+            raise CliError(f"no project or patch named {args.name}")
+        project = row["project"] or ""
+    note = notes.note_for(project, paths())
+    if note is None:
+        raise CliError(f"no process note for {project}")
+    sys.stdout.write(note[0])
     return 0
 
 
@@ -566,6 +585,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("names", nargs="*", metavar="NAME")
     p = add("history", cmd_history, "what changed at each fetch")
     p.add_argument("name", metavar="NAME")
+    p = add("process", cmd_process, "how a project's process goes, from its process note")
+    p.add_argument("name", nargs="?", metavar="NAME", help="a project or a patch")
     p = add("mine", cmd_mine, "your patch threads on lore")
     p.add_argument("addresses", nargs="*", metavar="ADDR")
     p = add("open", cmd_open, "read a patch's mails in neomutt")

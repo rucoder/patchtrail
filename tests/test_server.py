@@ -522,4 +522,19 @@ def test_get_projects(app):
     assert by["qemu"]["stages"] == [{"id": "submitted", "title": "Submitted"},
                                     {"id": "reviewed", "title": "Reviewed"},
                                     {"id": "accepted", "title": "Accepted"}]
-    assert by["qemu"]["process"] is None
+    assert by["qemu"]["process"] == "shipped" and by["virtio-spec"]["process"] == "shipped"
+    (paths().home / "process").mkdir(parents=True)
+    (paths().home / "process" / "qemu.md").write_text("## Submitted\n")
+    r, j = call(app, "GET", "/api/projects")
+    assert {p["name"]: p["process"] for p in j["projects"]}["qemu"] == "user"
+
+
+def test_process_note(app):
+    r, j = call(app, "GET", "/api/projects/virtio-spec/process")
+    assert r.status == 200 and j["project"] == "virtio-spec" and j["source"] == "shipped"
+    assert j["text"].startswith("#") and j["sections"][:2] == ["Submitted", "Reviewed"]
+    assert "Released" in j["sections"]
+    r, j = call(app, "GET", "/api/projects/foo-devel/process")
+    assert r.status == 200 and j["source"] == "shipped"
+    r, j = call(app, "GET", "/api/projects/.hidden/process")
+    assert r.status == 404 and j == {"error": "no process note for .hidden"}
