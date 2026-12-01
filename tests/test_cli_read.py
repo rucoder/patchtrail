@@ -296,7 +296,8 @@ def test_show_spec(populated, capsys):
     assert "    no issue yet · no Fixes: reply yet" in out
     assert "    open the issue" in out
     assert "      the body" in out and "    form: https://example.org/form" in out
-    assert "    reply to <sp@x>:" in out
+    assert "    process suggestion (nothing has been sent):" in out
+    assert "    step 2: once the issue exists, reply to your patch <sp@x> with:" in out
 
 
 def test_spec_stage_titles(populated, capsys):

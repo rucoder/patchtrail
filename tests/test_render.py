@@ -68,9 +68,26 @@ def test_spec_lines_texts():
     st = spec_state(texts={"issue_title": "T", "issue_body": "b1\nb2", "issue_form_url": "http://f",
                            "reply_to": "a@x", "reply_text": "Fixes: x\ny"})
     out = render.spec_lines(st, texts=True)
-    assert out[1:] == ["    issue to open:", "      T", "      b1", "      b2", "    form: http://f",
-                       "    reply to <a@x>:", "      Fixes: x", "      y"]
+    assert out[1:] == ["    process suggestion (nothing has been sent):",
+                       "    step 1: open an issue on GitHub with this title and text,"
+                       " or use the form link:",
+                       "      T", "      b1", "      b2", "    form: http://f",
+                       "    step 2: once the issue exists, reply to your patch <a@x> with:",
+                       "      Fixes: x", "      y"]
     assert len(render.spec_lines(st, texts=False)) == 1
+
+
+def test_spec_lines_texts_reply_only_with_placeholder():
+    st = spec_state(texts={"issue_title": None, "issue_body": None, "issue_form_url": None,
+                           "reply_to": "a@x",
+                           "reply_text": "Could please open a voting ballot for these changes?\n\n"
+                                         "Fixes: https://github.com/oasis-tcs/virtio-spec/issues/NNN"})
+    out = render.spec_lines(st, texts=True)
+    assert out[1:] == ["    process suggestion (nothing has been sent):",
+                       "    next: reply to your patch <a@x> with:",
+                       "      Could please open a voting ballot for these changes?", "      ",
+                       "      Fixes: https://github.com/oasis-tcs/virtio-spec/issues/NNN",
+                       "      (NNN: the issue's number)"]
 
 
 def test_spec_lines_ballot_dates_unknown():

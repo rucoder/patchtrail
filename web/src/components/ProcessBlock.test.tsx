@@ -52,6 +52,19 @@ describe("ProcessBlock", () => {
     const pres = [...container.querySelectorAll("pre")].map((p) => p.textContent);
     expect(pres).toEqual(["TITLE TEXT", "BODY TEXT", "REPLY TEXT"]);
     expect(screen.getByText("<m1@x>")).toBeTruthy();
+    expect(screen.getByText("Process suggestion")).toBeTruthy();
+    expect(screen.getByText(/nothing has been sent/)).toBeTruthy();
+    expect(screen.getByText(/Step 1: open an issue on GitHub/)).toBeTruthy();
+    expect(screen.getByText(/Step 2: once the issue exists, reply/)).toBeTruthy();
+    expect(screen.queryByText(/NNN: the issue's number/)).toBeNull();
+  });
+  it("says only the reply step when the issue exists, and explains NNN", () => {
+    render(<ProcessBlock process={proc({ texts: {
+      issue_title: null, issue_body: null, issue_form_url: null, reply_to: "<m1@x>",
+      reply_text: "Fixes: https://github.com/oasis-tcs/virtio-spec/issues/NNN" } })} />);
+    expect(screen.queryByText(/Step 1/)).toBeNull();
+    expect(screen.getByText(/Next: reply/)).toBeTruthy();
+    expect(screen.getByText("NNN: the issue's number")).toBeTruthy();
   });
   it("copies with the clipboard when there is one", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);

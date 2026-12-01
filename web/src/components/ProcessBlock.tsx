@@ -46,14 +46,27 @@ export function ProcessBlock({ process: p }: { process: ProcessT }) {
       )}
       {p.warning && <div className="bad">{p.warning}</div>}
       {t && (
-        <>
-          {t.issue_form_url && (
-            <div><a href={t.issue_form_url} target="_blank" rel="noopener noreferrer">Open the issue form</a></div>
+        <div className="suggestion">
+          <div><b>Process suggestion</b> <span className="muted">· nothing has been sent</span></div>
+          {(t.issue_title !== null || t.issue_body !== null) && (
+            <>
+              <div>
+                Step 1: open an issue on GitHub with this title and text
+                {t.issue_form_url && (
+                  <>, or <a href={t.issue_form_url} target="_blank" rel="noopener noreferrer">Open the issue form</a></>
+                )}
+              </div>
+              {t.issue_title !== null && <Text label="Issue title" text={t.issue_title} />}
+              {t.issue_body !== null && <Text label="Issue body" text={t.issue_body} />}
+            </>
           )}
-          {t.issue_title !== null && <Text label="Issue title" text={t.issue_title} />}
-          {t.issue_body !== null && <Text label="Issue body" text={t.issue_body} />}
-          <Text label={<>Reply to <span className="mono">{t.reply_to}</span></>} text={t.reply_text} />
-        </>
+          <Text
+            label={<>{t.issue_title !== null || t.issue_body !== null ? "Step 2: once the issue exists, reply" : "Next: reply"} to
+              your patch <span className="mono">{t.reply_to}</span> with</>}
+            text={t.reply_text}
+          />
+          {t.reply_text.includes("/issues/NNN") && <div className="muted">NNN: the issue's number</div>}
+        </div>
       )}
     </div>
   );

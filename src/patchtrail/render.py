@@ -404,12 +404,18 @@ def spec_lines(state: dict, *, texts: bool) -> list[str]:
     if state.get("hint"):
         out.append(f"    {state['hint']}")
     if texts and (t := p.get("texts")):
-        if t.get("issue_title") is not None or t.get("issue_body") is not None:
-            out.append("    issue to open:")
+        out.append("    process suggestion (nothing has been sent):")
+        issue = t.get("issue_title") is not None or t.get("issue_body") is not None
+        if issue:
+            out.append("    step 1: open an issue on GitHub with this title and text"
+                       + (", or use the form link" if t.get("issue_form_url") else "") + ":")
             for part in (t.get("issue_title"), t.get("issue_body")):
                 out += [f"      {ln}" for ln in (part or "").splitlines()]
             if t.get("issue_form_url"):
                 out.append(f"    form: {t['issue_form_url']}")
-        out.append(f"    reply to <{t['reply_to']}>:")
+        out.append(f"    {'step 2: once the issue exists, ' if issue else 'next: '}"
+                   f"reply to your patch <{t['reply_to']}> with:")
         out += [f"      {ln}" for ln in t["reply_text"].splitlines()]
+        if "/issues/NNN" in t["reply_text"]:
+            out.append("      (NNN: the issue's number)")
     return out
